@@ -353,7 +353,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
-const APP_VER = 'v5.3';
+const APP_VER = 'v5.4';
 const DEFAULT_SYNC_URL = '';
 const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const SEED = null;
@@ -1880,7 +1880,7 @@ V.settings = main => {
     '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">التذكيرات التلقائية الشهرية ⏰</h2><p class="sub">فكّر نفسك تلقائياً بمواعيد سداد الكريدت كارد، القروض، 7-Eleven، أو أي التزام شهري عبر الإيميل أو واتساب.</p>' +
     (() => {
       const rems = (S.settings && S.settings.reminders) || [];
-      const rc = (S.settings && S.settings.remCfg) || { useEmail: true, useWa: false, waTo: '', email: '', hour: 9, incPlans: true, enabled: false };
+      const rc = (S.settings && S.settings.remCfg) || { useEmail: true, useWa: false, waTo: '', email: '', hour: 9, incPlans: false, enabled: false };
       return (rems.length ? '<div class="list">' + rems.map((rm, idx) => '<div class="item" tabindex="0" role="button" data-rem="' + idx + '"><div class="mid"><div class="t">' + esc(rm.name) + (rm.amount ? ' · <b>' + esc(fmt(rm.amount)) + ' ج</b>' : '') + '</div><div class="sub">يوم ' + rm.day + ' من كل شهر' + (rm.before ? ' · تذكير قبله بـ ' + rm.before + ' يوم' : ' · في نفس اليوم') + '</div></div><span class="badge">' + (rm.off ? 'متوقف' : 'مفعّل') + '</span></div>').join('') + '</div>' : '<div class="sub" style="margin-bottom:8px">لا توجد تذكيرات مضافة بعد.</div>') +
         '<div class="btns" style="margin:10px 0 12px"><button class="btn sm pri" id="addrem" type="button">+ إضافة تذكير شهري</button></div>' +
         '<div style="padding-top:10px;border-top:1px solid var(--line)">' +
@@ -1993,6 +1993,7 @@ V.settings = main => {
     if (Store.sync) {
       const btn = $('#rcsv', main); btn.disabled = true; btn.textContent = 'جارٍ التفعيل...';
       try {
+        if (Store.pending.length) await Sync.once();
         const r = await Sync.call({ a: 'rem.setup', enable: true, hour: rc.hour });
         if (r.err) toast(r.err === 'unknown-action' ? 'حدّث code.gs وانشر إصداراً جديداً لتفعيل التذكير التلقائي' : r.err, 'bad');
         else toast('تم تفعيل التذكير اليومي الساعة ' + rc.hour + ':00');
@@ -2008,8 +2009,9 @@ V.settings = main => {
     toast('تم إيقاف التذكير اليومي التلقائي'); UI.render();
   };
   if ($('#rctst', main)) $('#rctst', main).onclick = async () => {
-    const btn = $('#rctst', main); btn.disabled = true; btn.textContent = 'جارٍ الإرسال...';
+    const btn = $('#rctst', main); btn.disabled = true; btn.textContent = 'جارٍ المزامنة والإرسال...';
     try {
+      if (Store.pending.length) await Sync.once();
       const r = await Sync.call({ a: 'rem.test' });
       if (r.err) toast(r.err === 'unknown-action' ? 'حدّث code.gs وانشر إصداراً جديداً أولاً' : r.err, 'bad');
       else toast(r.details || r.msg || 'تم إرسال التذكير التجريبي');
