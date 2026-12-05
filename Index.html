@@ -309,6 +309,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .ha-amt{font-size:1.65rem!important;min-height:52px!important}
 }
 
+.ver-tag{font-size:.66rem;font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--line) 55%,transparent);padding:1px 6px;border-radius:99px;letter-spacing:.3px;vertical-align:middle}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 
@@ -352,6 +353,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
+const APP_VER = 'v5.2';
 const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const SEED = null;
 const BOOT = (window.__BOOT && typeof window.__BOOT === 'object') ? window.__BOOT : {};
@@ -1007,7 +1009,7 @@ const UI = {
     el.textContent = m[0]; el.className = 'badge ' + m[1];
   },
   shell() {
-    document.body.innerHTML = '<header class="top"><div class="top-in"><div class="brand"><i></i><span id="ttl">Mizan</span></div><span id="stat" class="badge"></span><button class="iconbtn" id="homeAddBtn" type="button" aria-label="مصروف منزل سريع" title="مصروف منزل سريع" style="display:none;color:var(--pri);border-color:var(--pri);background:var(--pri-t)">' + ic('home') + '</button><button class="iconbtn" id="lockBtn" type="button" aria-label="قفل التطبيق" style="display:none">' + ic('lock') + '</button><button class="iconbtn" id="undoBtn" type="button" aria-label="تراجع" disabled>' + ic('undo') + '</button></div></header><main id="main" aria-live="polite"></main><nav class="nav" aria-label="التنقل"><div class="nav-in" id="nav"></div></nav>';
+    document.body.innerHTML = '<header class="top"><div class="top-in"><div class="brand"><i></i><span id="ttl">Mizan</span><span class="ver-tag">' + APP_VER + '</span></div><span id="stat" class="badge"></span><button class="iconbtn" id="homeAddBtn" type="button" aria-label="مصروف منزل سريع" title="مصروف منزل سريع" style="display:none;color:var(--pri);border-color:var(--pri);background:var(--pri-t)">' + ic('home') + '</button><button class="iconbtn" id="lockBtn" type="button" aria-label="قفل التطبيق" style="display:none">' + ic('lock') + '</button><button class="iconbtn" id="undoBtn" type="button" aria-label="تراجع" disabled>' + ic('undo') + '</button></div></header><main id="main" aria-live="polite"></main><nav class="nav" aria-label="التنقل"><div class="nav-in" id="nav"></div></nav>';
     $('#undoBtn').onclick = () => doUndo();
     $('#lockBtn').onclick = () => AppLock.promptUnlock().then(() => { UI.shell(); UI.render(); });
     $('#homeAddBtn').onclick = () => { location.hash = '#/home-add'; };
