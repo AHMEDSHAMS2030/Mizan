@@ -314,7 +314,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 
 
-</style></head><body><main style="padding:24px"><div class="skel"></div></main><script>window.__BOOT={rk:new URLSearchParams(location.search).get('r')||''};</script><script>
+</style></head><body><main style="padding:24px"><div class="skel"></div></main><script>window.__BOOT={rk:(new URLSearchParams(location.search).get('s')||new URLSearchParams(location.search).get('r')||'')};</script><script>
 'use strict';
 /* ===== helpers ===== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -353,7 +353,8 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
-const APP_VER = 'v5.2';
+const APP_VER = 'v5.3';
+const DEFAULT_SYNC_URL = '';
 const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const SEED = null;
 const BOOT = (window.__BOOT && typeof window.__BOOT === 'object') ? window.__BOOT : {};
@@ -1876,6 +1877,21 @@ V.settings = main => {
     contacts().map(c => '<button type="button" class="pill ' + (c.useApi ? 'on' : '') + '" data-tapi-c="' + c.id + '">' + esc(c.name) + '</button>').join('') +
     '</div></div>' : '') +
     '<div id="wam" class="sub" style="margin-top:8px"></div></div>' +
+    '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">التذكيرات التلقائية الشهرية ⏰</h2><p class="sub">فكّر نفسك تلقائياً بمواعيد سداد الكريدت كارد، القروض، 7-Eleven، أو أي التزام شهري عبر الإيميل أو واتساب.</p>' +
+    (() => {
+      const rems = (S.settings && S.settings.reminders) || [];
+      const rc = (S.settings && S.settings.remCfg) || { useEmail: true, useWa: false, waTo: '', email: '', hour: 9, incPlans: true, enabled: false };
+      return (rems.length ? '<div class="list">' + rems.map((rm, idx) => '<div class="item" tabindex="0" role="button" data-rem="' + idx + '"><div class="mid"><div class="t">' + esc(rm.name) + (rm.amount ? ' · <b>' + esc(fmt(rm.amount)) + ' ج</b>' : '') + '</div><div class="sub">يوم ' + rm.day + ' من كل شهر' + (rm.before ? ' · تذكير قبله بـ ' + rm.before + ' يوم' : ' · في نفس اليوم') + '</div></div><span class="badge">' + (rm.off ? 'متوقف' : 'مفعّل') + '</span></div>').join('') + '</div>' : '<div class="sub" style="margin-bottom:8px">لا توجد تذكيرات مضافة بعد.</div>') +
+        '<div class="btns" style="margin:10px 0 12px"><button class="btn sm pri" id="addrem" type="button">+ إضافة تذكير شهري</button></div>' +
+        '<div style="padding-top:10px;border-top:1px solid var(--line)">' +
+        '<label class="chk"><input type="checkbox" id="rcem"' + (rc.useEmail !== false ? ' checked' : '') + '> <span>إرسال على Gmail (مجاني 100%)</span></label>' +
+        '<input class="in" id="rcemv" dir="ltr" placeholder="إيميلك (اتركه فارغاً لإيميل حساب جوجل)" value="' + esc(rc.email || '') + '" style="margin-bottom:8px">' +
+        '<label class="chk"><input type="checkbox" id="rcwa"' + (rc.useWa ? ' checked' : '') + '> <span>إرسال على واتساب عبر API (لو مفعّل فوق)</span></label>' +
+        '<input class="in" id="rcwav" dir="ltr" placeholder="رقم واتسابك (مثال: 01xxxxxxxxx)" value="' + esc(rc.waTo || '') + '" style="margin-bottom:8px">' +
+        '<label class="chk"><input type="checkbox" id="rcpl"' + (rc.incPlans ? ' checked' : '') + '> <span>تضمين تذكير أقساط التقسيط المستحقة اليوم/غداً</span></label>' +
+        '<label class="f"><span>ساعة التنبيه اليومي (توقيت القاهرة)</span><select class="in" id="rchr">' + [7,8,9,10,11,12,14,18,20].map(h => '<option value="' + h + '"' + ((rc.hour || 9) === h ? ' selected' : '') + '>' + (h <= 12 ? h + ':00 ص' : (h - 12) + ':00 م') + '</option>').join('') + '</select></label>' +
+        '<div class="btns"><button class="btn pri" id="rcsv" type="button">حفظ وتفعيل التذكير اليومي</button>' + (Store.sync ? '<button class="btn" id="rctst" type="button">تجربة التذكير الآن</button>' : '') + (rc.enabled && Store.sync ? '<button class="btn danger" id="rcoff" type="button">إيقاف التلقائي</button>' : '') + '</div></div>';
+    })() + '</div>' +
     '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">جهات الإشعار (واتساب)</h2><p class="sub">أرقام أو معرفات جروبات الأشخاص الذين تريد إبلاغهم بالإيداع أو الخصم أو أي قيد.</p><div class="list">' + contacts().map(c => '<div class="item" tabindex="0" role="button" data-ct="' + c.id + '"><div class="mid"><div class="t">' + esc(c.name) + '</div><div class="sub" dir="ltr" style="text-align:start">' + esc(c.phone || '') + (c.groupId ? ' · ' + esc(c.groupId) : '') + '</div></div></div>').join('') + '</div><div class="btns" style="margin-top:10px"><button class="btn" id="addct" type="button">إضافة جهة</button></div></div>' +
     (Store.sync ? '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">تحديث التطبيق</h2><p class="sub">اختر ملف <b>Index.html</b> الجديد من هاتفك فيُستبدل التطبيق على الخادم دون أي نسخ للكود. بياناتك لا تتأثر.</p><label class="f"><span>ملف التحديث</span><input class="in" type="file" id="uf" accept=".html,text/html"></label><div class="btns"><button class="btn pri" id="uu" type="button">رفع التحديث</button><button class="btn" id="ur" type="button">العودة للنسخة الأصلية</button></div><div id="um" class="errm"></div></div>' : '') +
     '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">الربط مع Google Drive</h2>' + (IS_GAS ? '<p class="sub">التطبيق يعمل من رابط Google وتُحفظ البيانات في Drive تلقائياً.</p>' : '<p class="sub">الصق رابط تطبيق الويب (ينتهي بـ /exec) وكلمة السر لتعمل المزامنة بين الأجهزة.</p><label class="f"><span>الرابط</span><input class="in" id="su" value="' + esc(cfg.url || '') + '" dir="ltr"></label><label class="f"><span>كلمة السر</span><input class="in" id="sk" type="password" value="' + esc(cfg.key || '') + '"></label><div class="btns"><button class="btn pri" id="sc" type="button">ربط ومزامنة</button>' + (Store.sync ? '<button class="btn danger" id="sd" type="button">فصل الربط</button><button class="btn danger" id="rst" type="button">استبدال بيانات الخادم ببيانات هذا الجهاز</button>' : '') + '</div><div id="sm" class="errm"></div>') + '</div>' +
@@ -1950,6 +1966,56 @@ V.settings = main => {
     });
   };
 
+  const remSheet = idx => {
+    const rems = clone((Store.S.settings && Store.S.settings.reminders) || []);
+    const it = idx >= 0 ? rems[idx] : { id: 'rm' + uid().slice(-6), name: '', day: 1, amount: '', before: 1, off: false };
+    sheet(idx >= 0 ? 'تعديل تذكير' : 'تذكير شهري جديد',
+      '<label class="f"><span>الاسم (مثال: كريدت كارد، قرض، 7-Eleven)</span><input class="in" id="rmn" value="' + esc(it.name) + '" maxlength="60"></label>' +
+      '<div class="grid g2"><label class="f"><span>يوم الاستحقاق من كل شهر (1–31)</span><input class="in num" id="rmd" inputmode="numeric" value="' + (it.day || 1) + '"></label><label class="f"><span>المبلغ التقريبي (اختياري)</span><input class="in num" id="rma" inputmode="decimal" value="' + (it.amount || '') + '"></label></div>' +
+      '<label class="f"><span>تذكير قبل الموعد بـ</span><select class="in" id="rmb"><option value="0"' + (+it.before === 0 ? ' selected' : '') + '>في نفس اليوم فقط</option><option value="1"' + (+it.before === 1 ? ' selected' : '') + '>قبلها بيوم + نفس اليوم</option><option value="2"' + (+it.before === 2 ? ' selected' : '') + '>قبلها بيومين + نفس اليوم</option><option value="3"' + (+it.before === 3 ? ' selected' : '') + '>قبلها بـ 3 أيام + نفس اليوم</option></select></label>' +
+      '<div class="btns"><button class="btn pri" id="rmok" type="button" style="flex:1">حفظ</button>' + (idx >= 0 ? '<button class="btn danger" id="rmdl" type="button">حذف</button>' : '') + '</div>', (b, close) => {
+      $('#rmok', b).onclick = () => {
+        const name = $('#rmn', b).value.trim(), day = parseInt($('#rmd', b).value, 10), amt = parseAmt($('#rma', b).value), before = parseInt($('#rmb', b).value, 10) || 0;
+        if (!name || !(day >= 1 && day <= 31)) { toast('أدخل الاسم ويوم صحيح بين 1 و31', 'bad'); return; }
+        const obj = { id: it.id, name, day, amount: (isFinite(amt) && amt > 0) ? r2(amt) : 0, before, off: false };
+        if (idx >= 0) rems[idx] = obj; else rems.push(obj);
+        Store.dispatch('settings.set', { patch: { reminders: rems } });
+        close(); toast('تم حفظ التذكير'); UI.render();
+      };
+      if ($('#rmdl', b)) $('#rmdl', b).onclick = () => { rems.splice(idx, 1); Store.dispatch('settings.set', { patch: { reminders: rems } }); close(); toast('تم حذف التذكير'); UI.render(); };
+    });
+  };
+  if ($('#addrem', main)) $('#addrem', main).onclick = () => remSheet(-1);
+  $$('[data-rem]', main).forEach(el => el.onclick = () => remSheet(+el.dataset.rem));
+  if ($('#rcsv', main)) $('#rcsv', main).onclick = async () => {
+    const rc = { useEmail: $('#rcem', main).checked, email: $('#rcemv', main).value.trim(), useWa: $('#rcwa', main).checked, waTo: $('#rcwav', main).value.trim(), incPlans: $('#rcpl', main).checked, hour: +$('#rchr', main).value || 9, enabled: true };
+    Store.dispatch('settings.set', { patch: { remCfg: rc } });
+    if (Store.sync) {
+      const btn = $('#rcsv', main); btn.disabled = true; btn.textContent = 'جارٍ التفعيل...';
+      try {
+        const r = await Sync.call({ a: 'rem.setup', enable: true, hour: rc.hour });
+        if (r.err) toast(r.err === 'unknown-action' ? 'حدّث code.gs وانشر إصداراً جديداً لتفعيل التذكير التلقائي' : r.err, 'bad');
+        else toast('تم تفعيل التذكير اليومي الساعة ' + rc.hour + ':00');
+      } catch (e) { toast('تم حفظ الإعدادات محلياً', 'bad'); }
+      btn.disabled = false; btn.textContent = 'حفظ وتفعيل التذكير اليومي';
+    } else toast('تم حفظ إعدادات التذكير');
+    UI.render();
+  };
+  if ($('#rcoff', main)) $('#rcoff', main).onclick = async () => {
+    const rc = Object.assign({}, (Store.S.settings && Store.S.settings.remCfg) || {}, { enabled: false });
+    Store.dispatch('settings.set', { patch: { remCfg: rc } });
+    if (Store.sync) await Sync.call({ a: 'rem.setup', enable: false }).catch(() => 0);
+    toast('تم إيقاف التذكير اليومي التلقائي'); UI.render();
+  };
+  if ($('#rctst', main)) $('#rctst', main).onclick = async () => {
+    const btn = $('#rctst', main); btn.disabled = true; btn.textContent = 'جارٍ الإرسال...';
+    try {
+      const r = await Sync.call({ a: 'rem.test' });
+      if (r.err) toast(r.err === 'unknown-action' ? 'حدّث code.gs وانشر إصداراً جديداً أولاً' : r.err, 'bad');
+      else toast(r.details || r.msg || 'تم إرسال التذكير التجريبي');
+    } catch (e) { toast('تعذر إرسال التذكير', 'bad'); }
+    btn.disabled = false; btn.textContent = 'تجربة التذكير الآن';
+  };
   $('#addct', main).onclick = () => contactSheet(null);
   $$('[data-ct]', main).forEach(el => el.onclick = () => contactSheet(el.dataset.ct));
   $$('[data-th]', main).forEach(b => b.onclick = () => { applyTheme(b.dataset.th); $$('[data-th]', main).forEach(x => x.classList.toggle('on', x === b)); });
@@ -2002,7 +2068,7 @@ const Recs = {
   async load(box, addBtn) {
     try {
       const r = await Sync.call({ a: 'rec.list' }); if (r.err) throw new Error(r.err);
-      const link = x => r.url + (r.url.includes('?') ? '&' : '?') + (x.short ? 's=' + x.short : 'r=' + x.token);
+      const link = x => { const bu = (!IS_GAS && DEFAULT_SYNC_URL) ? (location.origin + location.pathname) : r.url; return bu + (bu.includes('?') ? '&' : '?') + (x.short ? 's=' + x.short : 'r=' + x.token); };
       box.innerHTML = r.recs.length ? '<div class="list">' + r.recs.map(x => '<div class="item" style="cursor:default;flex-wrap:wrap"><div class="mid"><div class="t">' + esc(x.name) + '</div><div class="sub">الحد ' + (x.max || 'بدون') + ' · ' + (x.perDay || 'بدون') + ' قيد يومياً · ' + (x.accs && x.accs.length ? x.accs.map(accName).map(esc).join('، ') : 'كل الحسابات') + '</div></div><div class="btns"><button class="btn" data-cp="' + x.id + '" type="button">نسخ الرابط</button><button class="btn" data-wa="' + x.id + '" type="button">واتساب</button><button class="btn" data-rg="' + x.id + '" type="button">تجديد</button><button class="btn danger" data-dl="' + x.id + '" type="button">حذف</button></div></div>').join('') + '</div>' : '<div class="empty">لا يوجد مسجلون</div>';
       const by = id => r.recs.find(x => x.id === id);
       $$('[data-cp]', box).forEach(b => b.onclick = () => copyText(link(by(b.dataset.cp))));
@@ -2922,7 +2988,16 @@ async function boot() {
   if (IS_GAS) {
     const h = await gasBoot();
     if (h.empty && h.role === 'admin') { firstRun(); return; }
-  } else { const cfg = LS.get('cfg', {}); if (cfg.url && cfg.key) { Sync.url = cfg.url; Sync.key = cfg.key; Store.sync = true; } }
+  } else {
+    const cfg = LS.get('cfg', {});
+    const syncUrl = cfg.url || DEFAULT_SYNC_URL;
+    if (BOOT.rk && syncUrl) {
+      Sync.url = syncUrl; Sync.key = BOOT.rk; Store.sync = true;
+      try { const h = await Sync.call({ a: 'hello' }); if (!h.err) { Store.role = h.role; Store.rec = h.rec || null; } } catch (e) { }
+    } else if (syncUrl && cfg.key) {
+      Sync.url = syncUrl; Sync.key = cfg.key; Store.sync = true;
+    }
+  }
   if (isAdmin() && AppLock.mode() !== 'none') await AppLock.promptUnlock();
   UI.shell(); Store.on(reason => UI.render(reason)); UI.render();
   if (Store.sync) { Store.status = 'sync'; UI.paintStatus(); Sync.start(); }
