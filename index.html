@@ -353,7 +353,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
-const APP_VER = 'v5.4';
+const APP_VER = 'v5.5';
 const DEFAULT_SYNC_URL = '';
 const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const SEED = null;
@@ -585,15 +585,16 @@ const THNDR_PRESETS = {
   BWA: { sym: 'BWA', name: 'صندوق بلتون وفرة EGX33 (BWA)', slug: 'beltone-wafra-egx33', defPrice: 2.0161 }
 };
 function rateOf(W, unit) { if (unit === 'EGP') return 1; const L = W.rates && W.rates.live; return (L && L[unit]) || (W.rates && W.rates.snap && W.rates.snap[unit]) || null; }
-function cryptoUsd(W) { return r2((W.crypto || []).reduce((s, c) => s + c.qty * (c.live != null ? c.live : c.price), 0)); }
+function cryptoUsd(W) { return r2(((W && W.crypto) || []).reduce((s, c) => s + (Number(c.qty) || 0) * (c.live != null ? Number(c.live) : (Number(c.price) || 0)), 0)); }
+function cryptoEgp(W) { const r = rateOf(W, 'USD'); return r ? r2(cryptoUsd(W) * r) : 0; }
 function fundPrice(f) { return f.live != null ? f.live : (f.price || 0); }
 function fundValue(f) { return r2((Number(f.units) || 0) * fundPrice(f)); }
 function fundsEgp(W) { return r2(((W && W.funds) || []).reduce((s, f) => s + fundValue(f), 0)); }
 function assetValue(W, a) {
-  if (a.unit === 'EGP') return a.snap;
-  if (a.unit === 'CRYPTO') { const r = rateOf(W, 'USD'); return r ? r2(cryptoUsd(W) * r) : a.snap; }
+  if (a.unit === 'EGP') return Number(a.snap) || 0;
+  if (a.unit === 'CRYPTO') { const r = rateOf(W, 'USD'); return r ? r2(cryptoUsd(W) * r) : (Number(a.snap) || 0); }
   if (a.unit === 'FUNDS') return fundsEgp(W);
-  const r = rateOf(W, a.unit); return r != null && a.qty != null ? r2(a.qty * r) : a.snap;
+  const r = rateOf(W, a.unit); return r != null && a.qty != null ? r2(a.qty * r) : (Number(a.snap) || 0);
 }
 const plansReceivable = S => r2(livePlans(S).reduce((s, p) => s + planStats(p).remaining, 0));
 /* FIXED: include BOTH debts accounts AND current accounts so debts I owe to people always appear and count in Wealth */
@@ -624,9 +625,11 @@ function wealthTotals(W, S) {
   const recv = S ? plansReceivable(S) : 0, ln = loansSplit(S);
   const hasFundsAsset = (W.assets || []).some(a => a.unit === 'FUNDS');
   const fundsVal = fundsEgp(W);
-  const assets = r2((W.assets || []).reduce((s, a) => s + assetValue(W, a), 0) + (hasFundsAsset ? 0 : fundsVal) + recv + ln.lent);
+  const hasCryptoAsset = (W.assets || []).some(a => a.unit === 'CRYPTO');
+  const cryptoVal = cryptoEgp(W);
+  const assets = r2((W.assets || []).reduce((s, a) => s + assetValue(W, a), 0) + (hasFundsAsset ? 0 : fundsVal) + (hasCryptoAsset ? 0 : cryptoVal) + recv + ln.lent);
   const liab = r2((W.liabilities || []).reduce((s, l) => s + l.amount, 0) + ln.borrowed);
-  return { assets, liab, recv, lent: ln.lent, borrowed: ln.borrowed, lentList: ln.lentList, borrowedList: ln.borrowedList, fundsVal, hasFundsAsset, net: r2(assets - liab) };
+  return { assets, liab, recv, lent: ln.lent, borrowed: ln.borrowed, lentList: ln.lentList, borrowedList: ln.borrowedList, fundsVal, hasFundsAsset, cryptoVal, hasCryptoAsset, net: r2(assets - liab) };
 }
 
 /* ===== store ===== */
@@ -641,11 +644,12 @@ const Store = {
     this.base = saved || (SEED ? clone(SEED.state) : emptyState());
     if (!this.base.wealth) this.base.wealth = emptyState().wealth;
     if (!this.base.wealth.funds) this.base.wealth.funds = [];
+    if (!this.base.wealth.crypto) this.base.wealth.crypto = [];
     if (!BOOT.rk && !LS.get('mseed1', 0)) { for (const a of this.base.accounts) if (!a.monthly && MSEED[a.id]) a.monthly = [{ id: 'm-' + a.id, name: a.name, amount: MSEED[a.id] }]; LS.set('mseed1', 1); }
     this.pending = LS.get('pending', []); this.cursor = LS.get('cursor', 0); this.ver = LS.get('ver', 0);
     this.rebuild();
   },
-  rebuild() { this.S = clone(this.base); if (!this.S.wealth) this.S.wealth = emptyState().wealth; if (!this.S.wealth.funds) this.S.wealth.funds = []; for (const op of this.pending) applyOp(this.S, op); },
+  rebuild() { this.S = clone(this.base); if (!this.S.wealth) this.S.wealth = emptyState().wealth; if (!this.S.wealth.funds) this.S.wealth.funds = []; if (!this.S.wealth.crypto) this.S.wealth.crypto = []; for (const op of this.pending) applyOp(this.S, op); },
   persist() { const ok = LS.set('base', this.base) && LS.set('pending', this.pending) && LS.set('cursor', this.cursor) && LS.set('ver', this.ver); if (!ok && !persistWarned) { persistWarned = true; toast('تعذر الحفظ المحلي على هذا الجهاز', 'bad'); } },
   on(fn) { this.listeners.push(fn); },
   emit(reason) { for (const f of this.listeners) f(reason); },
@@ -1442,7 +1446,7 @@ const Charts = {
     push('نقدية وبنوك (جنيه)', egp, '#0f5c4a');
     push('عملات أجنبية', fx, '#2c5fa8');
     push('صناديق ثاندر', t.fundsVal, '#2b7a8c');
-    push('عملات رقمية', cry, '#6b5ca5');
+    push('عملات رقمية', t.hasCryptoAsset ? cry : t.cryptoVal, '#6b5ca5');
     push('أقساط عند الناس', t.recv, '#a97b1c');
     push('ديون لي عند الناس', t.lent, '#1d7448');
     const tot = items.reduce((s, x) => s + x.value, 0);
@@ -1784,7 +1788,7 @@ const Wealth = {
       $('#ok', b).onclick = async () => {
         const sym = $('#cs', b).value.trim().toUpperCase(), q = parseAmt($('#cq', b).value); let p = parseAmt($('#cp', b).value);
         if (!sym) { $('#ce', b).textContent = 'اكتب رمز العملة'; return; } if (!isFinite(q) || q < 0) { $('#ce', b).textContent = 'أدخل كمية صحيحة'; return; }
-        const w = clone(Store.S.wealth); const o = isNew ? { sym, qty: q, price: 0, cg: null, live: null } : w.crypto[i];
+        const w = clone(Store.S.wealth); w.crypto = w.crypto || []; const o = isNew ? { sym, qty: q, price: 0, cg: null, live: null } : w.crypto[i];
         const symChanged = isNew || o.sym !== sym; const priceTyped = isFinite(p) && p !== (c.live != null ? c.live : c.price);
         o.sym = sym; o.qty = q; delete o.label; if (isNew) w.crypto.push(o);
         if (symChanged) { o.cg = null; o.live = null; delete o.warn; const btn = $('#ok', b); btn.disabled = true; btn.textContent = 'جارٍ جلب السعر...'; o.cg = navigator.onLine ? await Wealth.resolveCg(sym) : null; if (o.cg) { await Wealth.prices(w); } btn.disabled = false; btn.textContent = 'حفظ'; }
@@ -1808,6 +1812,7 @@ const Wealth = {
     const assetItems = [];
     for (const a of (W.assets || [])) { const v = assetValue(W, a); if (v > 0) assetItems.push({ id: 'a:' + a.id, name: a.name, val: v, on: true }); }
     if (!t.hasFundsAsset && t.fundsVal > 0) assetItems.push({ id: 'funds', name: 'صناديق ثاندر (' + (W.funds || []).map(f => f.sym).join('، ') + ')', val: t.fundsVal, on: true });
+    if (!t.hasCryptoAsset && t.cryptoVal > 0) assetItems.push({ id: 'crypto', name: 'محفظة العملات الرقمية (' + fmt(cryptoUsd(W)) + ' USD)', val: t.cryptoVal, on: true });
     if (t.lent > 0) assetItems.push({ id: 'lent', name: 'ديون لي عند الناس', val: t.lent, on: true });
     if (t.recv > 0) assetItems.push({ id: 'recv', name: 'أقساط مستحقة لي عند الناس', val: t.recv, on: false });
     const liabItems = [];
@@ -1881,7 +1886,7 @@ V.settings = main => {
     (() => {
       const rems = (S.settings && S.settings.reminders) || [];
       const rc = (S.settings && S.settings.remCfg) || { useEmail: true, useWa: false, waTo: '', email: '', hour: 9, incPlans: false, enabled: false };
-      return (rems.length ? '<div class="list">' + rems.map((rm, idx) => '<div class="item" tabindex="0" role="button" data-rem="' + idx + '"><div class="mid"><div class="t">' + esc(rm.name) + (rm.amount ? ' · <b>' + esc(fmt(rm.amount)) + ' ج</b>' : '') + '</div><div class="sub">يوم ' + rm.day + ' من كل شهر' + (rm.before ? ' · تذكير قبله بـ ' + rm.before + ' يوم' : ' · في نفس اليوم') + '</div></div><span class="badge">' + (rm.off ? 'متوقف' : 'مفعّل') + '</span></div>').join('') + '</div>' : '<div class="sub" style="margin-bottom:8px">لا توجد تذكيرات مضافة بعد.</div>') +
+      return (rems.length ? '<div class="list">' + rems.map((rm, idx) => '<div class="item" tabindex="0" role="button" data-rem="' + idx + '"><div class="mid"><div class="t">' + esc(rm.name) + (rm.amount ? ' · <b>' + esc(fmt(rm.amount)) + ' ج</b>' : '') + '</div><div class="sub">يوم ' + rm.day + ' من كل شهر · ' + (!rm.before ? 'في نفس اليوم فقط' : +rm.before === 1 ? 'تنبيه قبله بيوم + نفس اليوم' : +rm.before === 2 ? 'تنبيه قبله بيومين + نفس اليوم' : 'تنبيه قبله بـ ' + rm.before + ' أيام + نفس اليوم') + '</div></div><span class="badge">' + (rm.off ? 'متوقف' : 'مفعّل') + '</span></div>').join('') + '</div>' : '<div class="sub" style="margin-bottom:8px">لا توجد تذكيرات مضافة بعد.</div>') +
         '<div class="btns" style="margin:10px 0 12px"><button class="btn sm pri" id="addrem" type="button">+ إضافة تذكير شهري</button></div>' +
         '<div style="padding-top:10px;border-top:1px solid var(--line)">' +
         '<label class="chk"><input type="checkbox" id="rcem"' + (rc.useEmail !== false ? ' checked' : '') + '> <span>إرسال على Gmail (مجاني 100%)</span></label>' +
@@ -1890,7 +1895,7 @@ V.settings = main => {
         '<input class="in" id="rcwav" dir="ltr" placeholder="رقم واتسابك (مثال: 01xxxxxxxxx)" value="' + esc(rc.waTo || '') + '" style="margin-bottom:8px">' +
         '<label class="chk"><input type="checkbox" id="rcpl"' + (rc.incPlans ? ' checked' : '') + '> <span>تضمين تذكير أقساط التقسيط المستحقة اليوم/غداً</span></label>' +
         '<label class="f"><span>ساعة التنبيه اليومي (توقيت القاهرة)</span><select class="in" id="rchr">' + [7,8,9,10,11,12,14,18,20].map(h => '<option value="' + h + '"' + ((rc.hour || 9) === h ? ' selected' : '') + '>' + (h <= 12 ? h + ':00 ص' : (h - 12) + ':00 م') + '</option>').join('') + '</select></label>' +
-        '<div class="btns"><button class="btn pri" id="rcsv" type="button">حفظ وتفعيل التذكير اليومي</button>' + (Store.sync ? '<button class="btn" id="rctst" type="button">تجربة التذكير الآن</button>' : '') + (rc.enabled && Store.sync ? '<button class="btn danger" id="rcoff" type="button">إيقاف التلقائي</button>' : '') + '</div></div>';
+        '<div class="btns"><button class="btn pri" id="rcsv" type="button">حفظ وتفعيل التذكير اليومي</button>' + (Store.sync ? '<button class="btn" id="rctst" type="button">فحص المستحق اليوم</button><button class="btn" id="rcall" type="button">معاينة الكل</button>' : '') + (rc.enabled && Store.sync ? '<button class="btn danger" id="rcoff" type="button">إيقاف التلقائي</button>' : '') + '</div><div id="rcmsg" class="sub" style="margin-top:6px"></div></div>';
     })() + '</div>' +
     '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">جهات الإشعار (واتساب)</h2><p class="sub">أرقام أو معرفات جروبات الأشخاص الذين تريد إبلاغهم بالإيداع أو الخصم أو أي قيد.</p><div class="list">' + contacts().map(c => '<div class="item" tabindex="0" role="button" data-ct="' + c.id + '"><div class="mid"><div class="t">' + esc(c.name) + '</div><div class="sub" dir="ltr" style="text-align:start">' + esc(c.phone || '') + (c.groupId ? ' · ' + esc(c.groupId) : '') + '</div></div></div>').join('') + '</div><div class="btns" style="margin-top:10px"><button class="btn" id="addct" type="button">إضافة جهة</button></div></div>' +
     (Store.sync ? '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">تحديث التطبيق</h2><p class="sub">اختر ملف <b>Index.html</b> الجديد من هاتفك فيُستبدل التطبيق على الخادم دون أي نسخ للكود. بياناتك لا تتأثر.</p><label class="f"><span>ملف التحديث</span><input class="in" type="file" id="uf" accept=".html,text/html"></label><div class="btns"><button class="btn pri" id="uu" type="button">رفع التحديث</button><button class="btn" id="ur" type="button">العودة للنسخة الأصلية</button></div><div id="um" class="errm"></div></div>' : '') +
@@ -2008,16 +2013,20 @@ V.settings = main => {
     if (Store.sync) await Sync.call({ a: 'rem.setup', enable: false }).catch(() => 0);
     toast('تم إيقاف التذكير اليومي التلقائي'); UI.render();
   };
-  if ($('#rctst', main)) $('#rctst', main).onclick = async () => {
-    const btn = $('#rctst', main); btn.disabled = true; btn.textContent = 'جارٍ المزامنة والإرسال...';
+  const runRemCheck = async (btn, label, all) => {
+    btn.disabled = true; btn.textContent = 'جارٍ المزامنة والفحص...';
+    const box = $('#rcmsg', main); if (box) box.textContent = '';
     try {
       if (Store.pending.length) await Sync.once();
-      const r = await Sync.call({ a: 'rem.test' });
-      if (r.err) toast(r.err === 'unknown-action' ? 'حدّث code.gs وانشر إصداراً جديداً أولاً' : r.err, 'bad');
-      else toast(r.details || r.msg || 'تم إرسال التذكير التجريبي');
-    } catch (e) { toast('تعذر إرسال التذكير', 'bad'); }
-    btn.disabled = false; btn.textContent = 'تجربة التذكير الآن';
+      const r = await Sync.call(all ? { a: 'rem.test', all: true } : { a: 'rem.test' });
+      const txt = r.err ? (r.err === 'unknown-action' ? 'حدّث code.gs وانشر إصداراً جديداً أولاً' : r.err) : (r.details || r.msg || 'تم التنفيذ');
+      if (box) box.textContent = txt;
+      toast(txt, r.err ? 'bad' : '');
+    } catch (e) { toast('تعذر الاتصال بالخادم', 'bad'); }
+    btn.disabled = false; btn.textContent = label;
   };
+  if ($('#rctst', main)) $('#rctst', main).onclick = () => runRemCheck($('#rctst', main), 'فحص المستحق اليوم', false);
+  if ($('#rcall', main)) $('#rcall', main).onclick = () => runRemCheck($('#rcall', main), 'معاينة الكل', true);
   $('#addct', main).onclick = () => contactSheet(null);
   $$('[data-ct]', main).forEach(el => el.onclick = () => contactSheet(el.dataset.ct));
   $$('[data-th]', main).forEach(b => b.onclick = () => { applyTheme(b.dataset.th); $$('[data-th]', main).forEach(x => x.classList.toggle('on', x === b)); });
@@ -2390,7 +2399,7 @@ Object.assign(ACT, {
 /* ---------- wealth: snapshot with fixed debts + Thndr funds ---------- */
 V.wealth = main => {
   setTimeout(() => Wealth.refreshQuiet(), 50);
-  const W = Store.S.wealth; W.funds = W.funds || [];
+  const W = Store.S.wealth; W.funds = W.funds || []; W.crypto = W.crypto || [];
   const t = wealthTotals(W, Store.S), L = W.rates.live;
   const vals = W.assets.map(a => ({ a, v: assetValue(W, a) })).sort((x, y) => y.v - x.v);
   const ratio = t.assets ? Math.round(t.liab / t.assets * 100) : 0;
@@ -2400,6 +2409,11 @@ V.wealth = main => {
   const fundsTotal = fundsEgp(W);
   const fundsCost = r2(W.funds.reduce((s, f) => s + (f.avgCost ? (Number(f.units) || 0) * f.avgCost : 0), 0));
   const fundsPnl = fundsCost > 0 ? r2(fundsTotal - fundsCost) : null;
+  const usdRate = rateOf(W, 'USD');
+  const cryptoTotalUsd = cryptoUsd(W);
+  const cryptoTotal = cryptoEgp(W);
+  const activeCoins = W.crypto.filter(c => Number(c.qty) > 0);
+  const coinNames = activeCoins.slice(0, 4).map(c => c.sym).join('، ') + (activeCoins.length > 4 ? ' +' + (activeCoins.length - 4) : '');
 
   main.innerHTML = '<h1>الثروة</h1><div class="card hero"><small style="display:block">صافي الثروة (جنيه)</small><div class="big num">' + esc(fmt(Math.round(t.net))) + '</div><div class="row"><div><small>الأصول</small><div class="num">' + esc(fmt(Math.round(t.assets))) + '</div></div><div><small>الالتزامات</small><div class="num">' + esc(fmt(Math.round(t.liab))) + '</div></div></div><div class="bar onhero"><i style="width:' + Math.min(100, ratio) + '%"></i></div><small>الالتزامات = ' + ratio + '% من الأصول</small><div style="margin-top:10px"><span class="badge" style="background:rgba(255,255,255,.18);color:#fff">' + (L ? 'أسعار ' + (L.src === 'manual' ? 'يدوية' : 'حية') + ' - ' + esc(new Date(W.rates.at).toLocaleString('ar-EG')) : 'قيم الإكسل (لقطة ثابتة)') + '</span></div></div>' +
     '<div class="btns" style="margin-top:12px"><button class="btn pri" id="lv" type="button">تحديث الأسعار والصناديق</button><button class="btn" id="mn" type="button">أسعار يدوية</button><button class="btn ok" id="zkb" type="button">🕌 حاسبة الزكاة</button>' + (L ? '<button class="btn" id="rs" type="button">قيم الإكسل</button>' : '') + '</div><div id="lvs" class="errm"></div>' +
@@ -2407,6 +2421,7 @@ V.wealth = main => {
     (t.lent ? '<div class="item" tabindex="0" role="button" id="wlent"><div class="mid"><div class="t">ديون لي عند الناس</div><div class="sub">' + esc(lentNames) + ' · ' + (t.assets ? Math.round(t.lent / t.assets * 100) : 0) + '%</div></div><div class="amt pos">' + num(t.lent) + '</div></div>' : '') +
     (t.recv ? '<a class="item" href="#/plans" style="text-decoration:none;color:inherit"><div class="mid"><div class="t">أقساط مستحقة لي عند الناس</div><div class="sub">من عمليات التقسيط · ' + (t.assets ? Math.round(t.recv / t.assets * 100) : 0) + '%</div></div><div class="amt">' + num(t.recv) + '</div></a>' : '') +
     (!t.hasFundsAsset && fundsTotal > 0 ? '<div class="item" style="cursor:default"><div class="mid"><div class="t">صناديق ثاندر (' + W.funds.map(f => esc(f.sym)).join('، ') + ')</div><div class="sub">تتغير تلقائياً مع سعر الوثيقة · ' + (t.assets ? Math.round(fundsTotal / t.assets * 100) : 0) + '%</div></div><div class="amt">' + num(fundsTotal) + '</div></div>' : '') +
+    (!t.hasCryptoAsset && (cryptoTotalUsd > 0 || cryptoTotal > 0) ? '<div class="item" tabindex="0" role="button" id="wcrypto"><div class="mid"><div class="t">محفظة العملات الرقمية' + (coinNames ? ' (' + esc(coinNames) + ')' : '') + '</div><div class="sub">' + esc(fmt(cryptoTotalUsd)) + ' USD' + (usdRate ? ' × ' + esc(fmt(usdRate)) + ' ج · ' + (t.assets ? Math.round(cryptoTotal / t.assets * 100) : 0) + '%' : ' · اضغط «تحديث الأسعار» لتحويلها لجنيه') + '</div></div><div class="amt">' + num(cryptoTotal) + '</div></div>' : '') +
     vals.map(({ a, v }) => '<div class="item" tabindex="0" data-w="a" data-id="' + a.id + '" role="button"><div class="mid"><div class="t">' + esc(a.name) + '</div><div class="sub">' + (a.unit !== 'EGP' && a.unit !== 'CRYPTO' && a.unit !== 'FUNDS' && a.qty != null ? esc(fmt(a.qty)) + ' ' + esc(a.unit) : esc(a.unit === 'CRYPTO' ? 'محفظة رقمية (' + fmt(cryptoUsd(W)) + ' USD)' : a.unit === 'FUNDS' ? 'صناديق ثاندر' : 'جنيه')) + (t.assets ? ' · ' + Math.round(v / t.assets * 100) + '%' : '') + '</div></div><div class="amt">' + num(v) + '</div></div>').join('') +
     '<div style="padding-top:10px"><button class="btn" id="aa" type="button">إضافة أصل</button></div></div>' +
     '<h2>الالتزامات</h2><div class="sub" style="display:flex;gap:16px;margin:-4px 0 8px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:99px;background:var(--bad);margin-inline-end:6px"></i>عليّ أنا</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:99px;background:var(--gold);margin-inline-end:6px"></i>للناس (تقسيط)</span></div><div class="card list">' +
@@ -2421,7 +2436,7 @@ V.wealth = main => {
         }).join('') + '<tr><td colspan="3"><b>الإجمالي</b></td><td class="num"><b>' + esc(fmt(fundsTotal)) + '</b>' + (fundsPnl != null ? '<div class="' + (fundsPnl >= 0 ? 'pos' : 'neg') + '" style="font-size:.78rem">' + (fundsPnl >= 0 ? '+' : '') + esc(fmt(fundsPnl)) + '</div>' : '') + '</td></tr></table>'
       : '<div class="sub" style="margin-bottom:10px">أضف وثائقك في صناديق ثاندر (ASO، MTF، BWA) لتتحدث قيمتها تلقائياً مع تغير سعر الوثيقة.</div>') +
     '<div class="btns" style="padding-top:10px">' + Object.keys(THNDR_PRESETS).filter(k => !W.funds.some(f => f.sym === k)).map(k => '<button class="btn sm ok" data-addf="' + k + '" type="button">+ ' + k + '</button>').join('') + '<button class="btn sm" id="af" type="button">إضافة صندوق</button></div></div>' +
-    '<h2>محفظة العملات الرقمية</h2><div class="card"><table class="tbl"><tr><th>العملة</th><th>الكمية</th><th>السعر USD</th><th>القيمة USD</th></tr>' + W.crypto.map((c, i) => '<tr data-c="' + i + '" style="cursor:pointer"><td>' + esc(c.label || c.sym) + (c.warn ? ' <span class="badge warn">راجع</span>' : '') + '</td><td class="num">' + esc(fmt(c.qty)) + '</td><td class="num">' + esc(String(c.live != null ? c.live : c.price)) + '</td><td class="num">' + esc(fmt(c.qty * (c.live != null ? c.live : c.price))) + '</td></tr>').join('') + '<tr><td colspan="3"><b>الإجمالي</b></td><td class="num"><b>' + esc(fmt(cryptoUsd(W))) + '</b></td></tr></table><div style="padding-top:10px"><button class="btn" id="ac" type="button">إضافة عملة</button></div></div>' +
+    '<h2>محفظة العملات الرقمية</h2><div class="card" id="crypto-card"><table class="tbl"><tr><th>العملة</th><th>الكمية</th><th>السعر USD</th><th>القيمة USD</th></tr>' + W.crypto.map((c, i) => '<tr data-c="' + i + '" style="cursor:pointer"><td>' + esc(c.label || c.sym) + (c.warn ? ' <span class="badge warn">راجع</span>' : '') + '</td><td class="num">' + esc(fmt(c.qty)) + '</td><td class="num">' + esc(String(c.live != null ? c.live : c.price)) + '</td><td class="num">' + esc(fmt((Number(c.qty) || 0) * (c.live != null ? Number(c.live) : (Number(c.price) || 0)))) + '</td></tr>').join('') + '<tr><td colspan="3"><b>الإجمالي</b></td><td class="num"><b>' + esc(fmt(cryptoTotalUsd)) + ' $</b>' + (cryptoTotalUsd > 0 ? '<div class="sub" style="font-size:.76rem">' + (usdRate ? '≈ ' + esc(fmt(cryptoTotal)) + ' ج' : 'حدّث سعر الدولار') + '</div>' : '') + '</td></tr></table><div style="padding-top:10px"><button class="btn" id="ac" type="button">إضافة عملة</button></div></div>' +
     '<details class="card" style="margin-top:12px"><summary><b>أسعار الصرف</b></summary><table class="tbl"><tr><th>العملة</th><th>سعر الإكسل</th><th>السعر الحالي</th></tr>' + rateRows + '</table></details>' +
     (W.side && W.side.length ? W.side.map(s => '<details class="card" style="margin-top:10px"><summary><b>' + esc(s.t) + '</b></summary><table class="tbl">' + s.rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td class="num">' + esc(typeof r[1] === 'number' ? fmt(r[1]) : r[1]) + '</td></tr>').join('') + '</table><div class="btns" style="margin-top:8px"><button class="btn danger" data-sd="' + W.side.indexOf(s) + '" type="button">حذف الجدول</button></div></details>').join('') : '') +
     '<div class="note">القيم بالجنيه. الأسعار الحية من مصادر عامة مجانية (وأسعار الصناديق من FoudaLens) وقد تتأخر أو تختلف عن التطبيق. المراجعة البشرية واجبة.</div>';
@@ -2432,6 +2447,7 @@ V.wealth = main => {
   const rs = $('#rs', main); if (rs) rs.onclick = () => { const w = clone(Store.S.wealth); w.rates.live = null; w.crypto.forEach(c => { c.live = null; }); (w.funds || []).forEach(f => { f.live = null; }); Store.dispatch('wealth.set', { wealth: w }); UI.render(); };
   if ($('#wlent', main)) $('#wlent', main).onclick = () => Wealth.debtListSheet('ديون لي عند الناس', t.lentList, false);
   if ($('#wbor', main)) $('#wbor', main).onclick = () => Wealth.debtListSheet('ديوني للناس', t.borrowedList, true);
+  if ($('#wcrypto', main)) $('#wcrypto', main).onclick = () => { const el = $('#crypto-card', main); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $$('[data-w]', main).forEach(el => el.onclick = () => Wealth.rowSheet(el.dataset.w, el.dataset.id));
   $$('[data-f]', main).forEach(el => el.onclick = () => Wealth.fundSheet(+el.dataset.f));
   $$('[data-addf]', main).forEach(el => el.onclick = () => Wealth.fundSheet(-1, el.dataset.addf));
@@ -2822,6 +2838,7 @@ const Report = {
       const W = S.wealth, t = wealthTotals(W, S), rows = [];
       for (const a of (W.assets || [])) rows.push({ cat: 'أصل', name: a.name, me: assetValue(W, a), them: null, bal: assetValue(W, a) });
       if (!t.hasFundsAsset && t.fundsVal > 0) rows.push({ cat: 'صناديق ثاندر', name: (W.funds || []).map(f => f.sym).join('، '), me: t.fundsVal, them: null, bal: t.fundsVal });
+      if (!t.hasCryptoAsset && t.cryptoVal > 0) rows.push({ cat: 'عملات رقمية', name: fmt(cryptoUsd(W)) + ' USD' + ((W.crypto || []).filter(c => Number(c.qty) > 0).length ? ' (' + (W.crypto || []).filter(c => Number(c.qty) > 0).map(c => c.sym).join('، ') + ')' : ''), me: t.cryptoVal, them: null, bal: t.cryptoVal });
       if (t.recv > 0) rows.push({ cat: 'أقساط', name: 'أقساط مستحقة لي عند الناس', me: t.recv, them: null, bal: t.recv });
       if (t.lent > 0) rows.push({ cat: 'ديون لي', name: 'ديون لي عند الناس', me: t.lent, them: null, bal: t.lent });
       for (const l of (W.liabilities || [])) rows.push({ cat: 'التزام', name: l.name, me: null, them: l.amount, bal: -l.amount });
@@ -2831,7 +2848,7 @@ const Report = {
     if (R.type === 'sum') {
       const rows = S.accounts.map(a => ({ name: a.name, me: B[a.id].me, them: B[a.id].them, bal: B[a.id].bal, l1: a.labels.me, l2: a.labels.them }));
       const tot = { me: r2(rows.reduce((s, r) => s + r.me, 0)), them: r2(rows.reduce((s, r) => s + r.them, 0)) }; tot.bal = r2(tot.me - tot.them);
-      return { type: 'sum', title: 'ملخص عام للحسابات', sub: 'حتى ' + gen, rows, totals: tot, undatedExcluded: 0, gen, extra: isAdmin() && S.wealth.assets.length ? wealthTotals(S.wealth, S) : null };
+      return { type: 'sum', title: 'ملخص عام للحسابات', sub: 'حتى ' + gen, rows, totals: tot, undatedExcluded: 0, gen, extra: isAdmin() && (S.wealth.assets.length || (S.wealth.crypto || []).length || (S.wealth.funds || []).length) ? wealthTotals(S.wealth, S) : null };
     }
     const p = this.period(R); const a = R.type === 'acct' ? accById(R.acc) : null;
     let es = S.entries.filter(e => !e.del && (!a || e.acc === a.id)); let ex = 0;
@@ -3003,7 +3020,7 @@ async function boot() {
   if (isAdmin() && AppLock.mode() !== 'none') await AppLock.promptUnlock();
   UI.shell(); Store.on(reason => UI.render(reason)); UI.render();
   if (Store.sync) { Store.status = 'sync'; UI.paintStatus(); Sync.start(); }
-  window.__app = { Store, Sync, Report, balances, wealthTotals, loansSplit, monthCollection, fundsEgp, AppLock, V, UI, toast, applyOp, emptyState, assetValue };
+  window.__app = { Store, Sync, Report, balances, wealthTotals, loansSplit, monthCollection, fundsEgp, cryptoEgp, cryptoUsd, AppLock, V, UI, toast, applyOp, emptyState, assetValue };
 }
 window.addEventListener('DOMContentLoaded', boot);
 
