@@ -353,8 +353,22 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
-const APP_VER = 'v5.5';
-const DEFAULT_SYNC_URL = '';
+const APP_VER = 'v5.6';
+const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbysm6QJBjYlrX0Yd-BnzrfMP1iLbt8zF5HPhRwRW-IvlklZMaoalyJ_hXFCa9lHOg_3/exec';
+const PUBLIC_APP_URL = 'https://ahmedshams2030.github.io/mizan/';
+function gasDepId(u) { const m = /\/macros\/s\/([A-Za-z0-9_-]+)\/exec/i.exec(String(u || '')); return m ? m[1] : ''; }
+function shareLink(rec, serverUrl) {
+  if (!rec) return '';
+  const customBase = (typeof Store !== 'undefined' && Store.S && Store.S.settings && Store.S.settings.publicUrl) ? String(Store.S.settings.publicUrl).trim() : '';
+  const originBase = (!IS_GAS && /^https?:/i.test(location.origin) && !/script\.google(usercontent)?\.com/i.test(location.hostname)) ? (location.origin + location.pathname.replace(/\/index\.html?$/i, '/')) : '';
+  const bu = customBase || originBase || PUBLIC_APP_URL || serverUrl || '';
+  const sep = bu.includes('?') ? '&' : '?';
+  let out = bu + sep + (rec.short ? 's=' + rec.short : 'r=' + rec.token);
+  const activeDep = gasDepId((typeof Sync !== 'undefined' && Sync.url) || serverUrl || '');
+  const defDep = gasDepId(DEFAULT_SYNC_URL);
+  if (bu !== serverUrl && activeDep && activeDep !== defDep) out += '&d=' + activeDep;
+  return out;
+}
 const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const SEED = null;
 const BOOT = (window.__BOOT && typeof window.__BOOT === 'object') ? window.__BOOT : {};
@@ -910,7 +924,7 @@ function contactFor(a, person) {
 }
 const Links = { recs: null, base: '', busy: false,
   async warm() { if (this.busy || !Store.sync || !isAdmin()) return; this.busy = true; try { const r = await Sync.call({ a: 'rec.list' }); if (r && r.recs) { this.recs = r.recs; this.base = r.url || ''; } } catch (e) { } this.busy = false; },
-  url(r) { const sep = this.base.includes('?') ? '&' : '?'; return this.base + sep + (r.short ? 's=' + r.short : 'r=' + r.token); },
+  url(r) { return shareLink(r, this.base); },
   forAccount(accId, person) { if (!this.recs || !person) return ''; const r = this.recs.find(x => !x.planOnly && normName(x.name) === normName(person) && (x.accs || []).includes(accId)); return r ? this.url(r) : ''; } };
 function notifyText(a, e) {
   Links.warm();
@@ -1899,7 +1913,7 @@ V.settings = main => {
     })() + '</div>' +
     '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">جهات الإشعار (واتساب)</h2><p class="sub">أرقام أو معرفات جروبات الأشخاص الذين تريد إبلاغهم بالإيداع أو الخصم أو أي قيد.</p><div class="list">' + contacts().map(c => '<div class="item" tabindex="0" role="button" data-ct="' + c.id + '"><div class="mid"><div class="t">' + esc(c.name) + '</div><div class="sub" dir="ltr" style="text-align:start">' + esc(c.phone || '') + (c.groupId ? ' · ' + esc(c.groupId) : '') + '</div></div></div>').join('') + '</div><div class="btns" style="margin-top:10px"><button class="btn" id="addct" type="button">إضافة جهة</button></div></div>' +
     (Store.sync ? '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">تحديث التطبيق</h2><p class="sub">اختر ملف <b>Index.html</b> الجديد من هاتفك فيُستبدل التطبيق على الخادم دون أي نسخ للكود. بياناتك لا تتأثر.</p><label class="f"><span>ملف التحديث</span><input class="in" type="file" id="uf" accept=".html,text/html"></label><div class="btns"><button class="btn pri" id="uu" type="button">رفع التحديث</button><button class="btn" id="ur" type="button">العودة للنسخة الأصلية</button></div><div id="um" class="errm"></div></div>' : '') +
-    '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">الربط مع Google Drive</h2>' + (IS_GAS ? '<p class="sub">التطبيق يعمل من رابط Google وتُحفظ البيانات في Drive تلقائياً.</p>' : '<p class="sub">الصق رابط تطبيق الويب (ينتهي بـ /exec) وكلمة السر لتعمل المزامنة بين الأجهزة.</p><label class="f"><span>الرابط</span><input class="in" id="su" value="' + esc(cfg.url || '') + '" dir="ltr"></label><label class="f"><span>كلمة السر</span><input class="in" id="sk" type="password" value="' + esc(cfg.key || '') + '"></label><div class="btns"><button class="btn pri" id="sc" type="button">ربط ومزامنة</button>' + (Store.sync ? '<button class="btn danger" id="sd" type="button">فصل الربط</button><button class="btn danger" id="rst" type="button">استبدال بيانات الخادم ببيانات هذا الجهاز</button>' : '') + '</div><div id="sm" class="errm"></div>') + '</div>' +
+    '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">الربط مع Google Drive</h2>' + (IS_GAS ? '<p class="sub">التطبيق يعمل من رابط Google وتُحفظ البيانات في Drive تلقائياً.</p>' : '<p class="sub">الصق رابط تطبيق الويب (ينتهي بـ /exec) وكلمة السر لتعمل المزامنة بين الأجهزة.</p><label class="f"><span>الرابط</span><input class="in" id="su" value="' + esc(cfg.url || DEFAULT_SYNC_URL) + '" dir="ltr"></label><label class="f"><span>كلمة السر</span><input class="in" id="sk" type="password" value="' + esc(cfg.key || '') + '"></label><div class="btns"><button class="btn pri" id="sc" type="button">ربط ومزامنة</button>' + (Store.sync ? '<button class="btn danger" id="sd" type="button">فصل الربط</button><button class="btn danger" id="rst" type="button">استبدال بيانات الخادم ببيانات هذا الجهاز</button>' : '') + '</div><div id="sm" class="errm"></div>') + '</div>' +
     (Store.sync ? '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">روابط المسجلين</h2><p class="sub">رابط خاص لكل شخص يسجل قيوداً فقط بدون حذف أو رؤية الثروة.</p><div id="recs"><div class="skel"></div></div><div class="btns" style="margin-top:10px"><button class="btn" id="ra" type="button">إضافة مسجل</button></div></div>' : '') +
     '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">نسخ احتياطي</h2><div class="btns"><button class="btn" id="ej" type="button">تصدير JSON</button><button class="btn" id="ec" type="button">تصدير CSV</button><label class="btn" style="cursor:pointer">استيراد JSON<input type="file" id="ij" accept=".json,application/json" hidden></label></div><div id="im" class="errm"></div></div>' +
     '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">المظهر والألوان</h2><div class="seg" id="thm">' + [['auto', 'تلقائي'], ['light', 'فاتح'], ['dark', 'داكن']].map(x => '<button type="button" class="me ' + ((LS.get('theme', 'auto')) === x[0] ? 'on' : '') + '" data-th="' + x[0] + '">' + x[1] + '</button>').join('') + '</div><div class="sub" style="margin-top:14px">تصميم التطبيق الكامل</div><div class="style-cards">' + [
@@ -2079,7 +2093,7 @@ const Recs = {
   async load(box, addBtn) {
     try {
       const r = await Sync.call({ a: 'rec.list' }); if (r.err) throw new Error(r.err);
-      const link = x => { const bu = (!IS_GAS && DEFAULT_SYNC_URL) ? (location.origin + location.pathname) : r.url; return bu + (bu.includes('?') ? '&' : '?') + (x.short ? 's=' + x.short : 'r=' + x.token); };
+      const link = x => shareLink(x, r.url);
       box.innerHTML = r.recs.length ? '<div class="list">' + r.recs.map(x => '<div class="item" style="cursor:default;flex-wrap:wrap"><div class="mid"><div class="t">' + esc(x.name) + '</div><div class="sub">الحد ' + (x.max || 'بدون') + ' · ' + (x.perDay || 'بدون') + ' قيد يومياً · ' + (x.accs && x.accs.length ? x.accs.map(accName).map(esc).join('، ') : 'كل الحسابات') + '</div></div><div class="btns"><button class="btn" data-cp="' + x.id + '" type="button">نسخ الرابط</button><button class="btn" data-wa="' + x.id + '" type="button">واتساب</button><button class="btn" data-rg="' + x.id + '" type="button">تجديد</button><button class="btn danger" data-dl="' + x.id + '" type="button">حذف</button></div></div>').join('') + '</div>' : '<div class="empty">لا يوجد مسجلون</div>';
       const by = id => r.recs.find(x => x.id === id);
       $$('[data-cp]', box).forEach(b => b.onclick = () => copyText(link(by(b.dataset.cp))));
@@ -2484,8 +2498,7 @@ async function planLink(p) {
   let r = await Sync.call({ a: 'rec.list' }); if (r.err) throw new Error(r.err);
   let rec = find(r);
   if (!rec) { const s = await Sync.call({ a: 'rec.save', rec: { name: p.person + ' (تقسيط)', planOnly: true, add: false, person: p.person, plans: [], accs: [] } }); if (s.err) throw new Error(s.err); r = await Sync.call({ a: 'rec.list' }); rec = find(r); }
-  const sep = r.url.includes('?') ? '&' : '?';
-  return rec.short ? r.url + sep + 's=' + rec.short : r.url + sep + 'r=' + rec.token;
+  return shareLink(rec, r.url);
 }
 async function accFollowLink(a, allowAdd = false) {
   if (!Store.sync) throw new Error('no-sync');
@@ -2498,8 +2511,7 @@ async function accFollowLink(a, allowAdd = false) {
     r = await Sync.call({ a: 'rec.list' });
     rec = find(r);
   }
-  const sep = r.url.includes('?') ? '&' : '?';
-  return rec.short ? r.url + sep + 's=' + rec.short : r.url + sep + 'r=' + rec.token;
+  return shareLink(rec, r.url);
 }
 async function openAccLinkSheet(accId) {
   const a = accById(accId); if (!a) return;
@@ -2531,8 +2543,7 @@ async function allAccLinksSheet() {
       const box = $('#albox', b);
       try {
         const r = await Sync.call({ a: 'rec.list' }); if (r.err) throw new Error(r.err);
-        const sep = r.url.includes('?') ? '&' : '?';
-        const linkOf = x => r.url + sep + (x.short ? 's=' + x.short : 'r=' + x.token);
+        const linkOf = x => shareLink(x, r.url);
         const findAccRec = id => (r.recs || []).find(x => !x.planOnly && (x.accs || []).length === 1 && x.accs[0] === id && x.add === false);
         const accs = Store.S.accounts;
         const missing = accs.filter(a => !findAccRec(a.id));
@@ -3009,17 +3020,41 @@ async function boot() {
     if (h.empty && h.role === 'admin') { firstRun(); return; }
   } else {
     const cfg = LS.get('cfg', {});
-    const syncUrl = cfg.url || DEFAULT_SYNC_URL;
-    if (BOOT.rk && syncUrl) {
+    const depId = (new URLSearchParams(location.search).get('d') || '').replace(/[^A-Za-z0-9_-]/g, '');
+    const linkSyncUrl = depId ? ('https://script.google.com/macros/s/' + depId + '/exec') : '';
+    const syncUrl = BOOT.rk ? (linkSyncUrl || DEFAULT_SYNC_URL || cfg.url) : (cfg.url || DEFAULT_SYNC_URL);
+    if (BOOT.rk) {
+      Store.role = 'rec';
+      if (!syncUrl) {
+        document.body.innerHTML = '<div class="login"><div class="card"><h1>تعذر فتح الرابط</h1><p class="sub">لم يتم ضبط رابط الخادم في التطبيق.</p></div></div>';
+        return;
+      }
       Sync.url = syncUrl; Sync.key = BOOT.rk; Store.sync = true;
-      try { const h = await Sync.call({ a: 'hello' }); if (!h.err) { Store.role = h.role; Store.rec = h.rec || null; } } catch (e) { }
+      try {
+        const h = await Sync.call({ a: 'hello' });
+        if (h && !h.err) {
+          Store.role = h.role; Store.rec = h.rec || null;
+          if (h.rec) LS.set('recMeta', h.rec);
+          if (!Store.cursor) await Sync.once();
+        } else if (h && h.err === 'auth') {
+          document.body.innerHTML = '<div class="login"><div class="card"><h1>الرابط غير صالح</h1><p class="sub">تم إلغاء هذا الرابط أو تجديده. اطلب الرابط الجديد من صاحب الحساب.</p></div></div>';
+          return;
+        }
+      } catch (e) {
+        const cachedRec = LS.get('recMeta', null);
+        if (cachedRec) Store.rec = cachedRec;
+        else {
+          document.body.innerHTML = '<div class="login"><div class="card"><h1>تعذر الاتصال</h1><p class="sub">تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.</p><div class="btns" style="margin-top:12px"><button class="btn pri block" type="button" onclick="location.reload()">إعادة المحاولة</button></div></div></div>';
+          return;
+        }
+      }
     } else if (syncUrl && cfg.key) {
       Sync.url = syncUrl; Sync.key = cfg.key; Store.sync = true;
     }
   }
   if (isAdmin() && AppLock.mode() !== 'none') await AppLock.promptUnlock();
   UI.shell(); Store.on(reason => UI.render(reason)); UI.render();
-  if (Store.sync) { Store.status = 'sync'; UI.paintStatus(); Sync.start(); }
+  if (Store.sync) { Store.status = 'sync'; UI.paintStatus(); Sync.start(); if (isAdmin()) Links.warm(); }
   window.__app = { Store, Sync, Report, balances, wealthTotals, loansSplit, monthCollection, fundsEgp, cryptoEgp, cryptoUsd, AppLock, V, UI, toast, applyOp, emptyState, assetValue };
 }
 window.addEventListener('DOMContentLoaded', boot);
