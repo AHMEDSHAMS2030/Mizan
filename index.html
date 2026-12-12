@@ -314,6 +314,46 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 
 
+
+/* ---- v6.0 admin dashboard ---- */
+.dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-bottom:12px}
+.dash-grid.one{grid-template-columns:1fr}
+@media(max-width:420px){.dash-grid{grid-template-columns:1fr}}
+.dkpi{display:flex;flex-direction:column;gap:5px;text-decoration:none;color:inherit;padding:14px 15px;transition:transform .14s,border-color .14s}
+.dkpi:active{transform:scale(.985)}
+.dkpi-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.86rem}
+.dkpi-lbl{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
+.dkpi-act{font-size:.75rem;font-weight:700;color:var(--pri);text-decoration:none;padding:2px 8px;border-radius:99px;background:var(--pri-t);white-space:nowrap}
+.dkpi-val{font-size:1.52rem;font-weight:800;letter-spacing:-.4px;line-height:1.18;margin-top:2px}
+.dkpi-sub{font-size:.77rem;color:var(--mut);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.dkpi-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:.76rem;color:var(--mut);margin-top:2px}
+.dash-track{height:6px;border-radius:99px;background:var(--line2,var(--line));overflow:hidden;margin-top:4px}
+.dash-track>i{display:block;height:100%;border-radius:99px;background:var(--pri-g,var(--pri));transition:width .35s ease}
+.dash-card{padding:14px 15px;margin-bottom:12px}
+.dash-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.dash-hd b{font-size:.94rem;display:flex;align-items:center;gap:6px}
+.dash-hd-r{display:flex;align-items:center;gap:8px}
+.dash-link{font-size:.78rem;font-weight:700;color:var(--pri);text-decoration:none}
+.rem-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line2,var(--line))}
+.rem-row:last-child{border-bottom:0;padding-bottom:2px}
+.rem-row:first-child{padding-top:2px}
+.rem-info{flex:1;min-width:0}
+.rem-name{font-weight:700;font-size:.89rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rem-day{font-size:.74rem;color:var(--mut)}
+.rem-amt{font-weight:800;font-size:.9rem;flex-shrink:0}
+.rem-due{font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--mut);flex-shrink:0;white-space:nowrap}
+.rem-due.now{background:var(--bad-t);color:var(--bad)}
+.rem-due.soon{background:var(--gold-t);color:var(--gold)}
+.cat-stack{width:100%;height:10px;display:block;border-radius:99px;overflow:hidden;margin-bottom:11px;background:var(--line2,var(--line))}
+.cat-bars{display:flex;flex-direction:column;gap:8px}
+.cbar-row{display:grid;grid-template-columns:minmax(88px,1.15fr) 1.5fr auto;align-items:center;gap:8px;font-size:.82rem}
+.cbar-name{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.cbar-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.cbar-track{height:6px;border-radius:99px;background:var(--line2,var(--line));overflow:hidden}
+.cbar-track>i{display:block;height:100%;border-radius:99px}
+.cbar-val{font-size:.78rem;color:var(--mut);white-space:nowrap;text-align:end}
+.cbar-val b{color:var(--ink);font-weight:700}
+.dash-more{font-size:.75rem;color:var(--mut);padding-top:8px;border-top:1px solid var(--line2,var(--line));margin-top:4px;text-align:center}
 </style></head><body><main style="padding:24px"><div class="skel"></div></main><script>window.__BOOT={rk:(new URLSearchParams(location.search).get('s')||new URLSearchParams(location.search).get('r')||'')};</script><script>
 'use strict';
 /* ===== helpers ===== */
@@ -353,7 +393,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
-const APP_VER = 'v5.8';
+const APP_VER = 'v6.0';
 const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyCCquMlZnPfrJjcnVi4Zn61w_38O2shoXPLAh_lucq9ZhiGFTm_TpPaHG3wns6yKYT/exec';
 const PUBLIC_APP_URL = 'https://ahmedshams2030.github.io/mizan/';
 function gasDepId(u) { const m = /\/macros\/s\/([A-Za-z0-9_-]+)\/exec/i.exec(String(u || '')); return m ? m[1] : ''; }
@@ -1035,7 +1075,7 @@ const UI = {
     document.body.innerHTML = '<header class="top"><div class="top-in"><div class="brand"><i></i><span id="ttl">Mizan</span><span class="ver-tag">' + APP_VER + '</span></div><span id="stat" class="badge"></span><button class="iconbtn" id="homeAddBtn" type="button" aria-label="مصروف منزل سريع" title="مصروف منزل سريع" style="display:none;color:var(--pri);border-color:var(--pri);background:var(--pri-t)">' + ic('home') + '</button><button class="iconbtn" id="lockBtn" type="button" aria-label="قفل التطبيق" style="display:none">' + ic('lock') + '</button><button class="iconbtn" id="undoBtn" type="button" aria-label="تراجع" disabled>' + ic('undo') + '</button></div></header><main id="main" aria-live="polite"></main><nav class="nav" aria-label="التنقل"><div class="nav-in" id="nav"></div></nav>';
     $('#undoBtn').onclick = () => doUndo();
     $('#lockBtn').onclick = () => AppLock.promptUnlock().then(() => { UI.shell(); UI.render(); });
-    $('#homeAddBtn').onclick = () => { location.hash = '#/home-add'; };
+    $('#homeAddBtn').onclick = () => { if (IS_GAS) location.hash = '#/home-add'; else location.href = './home.html' + (location.search || ''); };
     document.addEventListener('click', e => {
       const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act;
       if (ACT[k]) ACT[k](a.dataset, a, e);
@@ -2164,68 +2204,198 @@ const emptyBox = (t, sub) => '<div class="empty"><b>' + esc(t) + '</b>' + (sub ?
 const entList = (es, limit, showAcc) => '<div class="card list">' + (es.length ? es.slice(0, limit).map(e => entryRow(e, showAcc)).join('') : emptyBox('لا توجد قيود')) + '</div>' + (es.length > limit ? '<div class="btns" style="margin-top:10px"><button class="btn block" data-act="lim" type="button">عرض المزيد (' + (es.length - limit) + ')</button></div>' : '');
 const accEntries = id => Store.S.entries.filter(e => e.acc === id && !e.del).sort((x, y) => cmpEntries(y, x));
 
-/* ---------- home: today's decisions ---------- */
+/* ---------- home: v6.0 clean admin dashboard ---------- */
+function dashRemInfo(rawDay, now) {
+  const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+  const lastCur = new Date(y, m, 0).getDate();
+  const rd = Math.max(1, Math.min(31, Number(rawDay) || 1));
+  const curDay = Math.min(rd, lastCur);
+  let diff = curDay - d, displayDay = curDay;
+  if (diff < 0) {
+    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+    const lastNext = new Date(ny, nm, 0).getDate();
+    displayDay = Math.min(rd, lastNext);
+    diff = (lastCur - d) + displayDay;
+  }
+  const label = diff === 0 ? 'اليوم' : diff === 1 ? 'غداً' : diff === 2 ? 'بعد يومين' : diff <= 10 ? ('بعد ' + diff + ' أيام') : ('بعد ' + diff + ' يوماً');
+  const cls = diff === 0 ? 'now' : diff <= 3 ? 'soon' : '';
+  return { diff, displayDay, label, cls };
+}
+
+function homeStandaloneHref() {
+  return IS_GAS ? '#/home-add' : ('./home.html' + (location.search || ''));
+}
+
 V.home = main => {
   const S = Store.S, adm = isAdmin(), accs = allowedAccs();
   if (!adm && Store.rec && Store.rec.planOnly) { V.plans(main); return; }
   if (!S.accounts.length) { main.innerHTML = emptyBox('لا توجد حسابات بعد', 'استورد نسخة JSON من الإعدادات أو أضف حساباً من تبويب الحسابات.'); return; }
   const mk = monthNow(), today = todayStr();
   const hs = accs.filter(a => kindOf(a) === 'home');
-  let h = '';
-  if (adm) {
-    const hr = new Date().getHours(), gr = hr < 12 ? 'صباح الخير' : hr < 18 ? 'مساء الخير' : 'مساء النور';
-    const owner = (S.settings && S.settings.owner) ? ' يا ' + S.settings.owner : '';
-    const todayN = S.entries.filter(e => !e.del && e.date === today).length;
-    h += '<div class="card greet"><div class="gtitle">' + gr + esc(owner) + ' ✨</div><div class="gsub">' + esc(fmtDate(today)) + ' · ' + (todayN ? 'سجلت ' + todayN + ' حركة اليوم' : 'يوم جديد، لا توجد حركات مسجلة بعد') + '</div>' +
-      (hs.length ? '<div class="gstats"><a href="#/home-add" class="gpill" style="color:#fff;text-decoration:none">🏠 إضافة سريعة للمنزل</a></div>' : '') +
-      '</div>';
-  }
-  /* Fast Home Expense Widget right at top if Home account exists */
-  if (hs.length && canAdd()) h += homeQuickWidget(hs[0], mk);
-  h += '<h2' + (hs.length && canAdd() ? '' : ' class="first"') + '>تسجيل سريع</h2><div class="qgrid">' + accs.map(a => '<button type="button" class="qbtn" data-act="add" data-acc="' + a.id + '"><b>' + esc(a.name) + '</b><span>' + KINDS[kindOf(a)].n + '</span></button>').join('') + '</div>';
+
+  /* Non-admin guest/recorder view stays focused and unchanged */
   if (!adm) {
+    let rh = '';
+    if (hs.length && canAdd()) rh += homeQuickWidget(hs[0], mk);
+    rh += '<h2' + (hs.length && canAdd() ? '' : ' class="first"') + '>تسجيل سريع</h2><div class="qgrid">' + accs.map(a => '<button type="button" class="qbtn" data-act="add" data-acc="' + a.id + '"><b>' + esc(a.name) + '</b><span>' + KINDS[kindOf(a)].n + '</span></button>').join('') + '</div>';
     if (accs.length === 1 && !canAdd()) { UI.route = '#/acc/' + accs[0].id; V.acc(main); return; }
-    const cut3m = shiftMonth(monthNow(), -2);
+    const cut3m = shiftMonth(mk, -2);
     const own = S.entries.filter(e => !e.del && accs.some(a => a.id === e.acc) && e.date && monthKey(e.date) >= cut3m).sort((x, y) => cmpEntries(y, x));
-    main.innerHTML = '<h1>' + esc((Store.rec && Store.rec.name) || 'حسابك') + '</h1><div class="grid g2">' + accs.map(a => { const sm = summary(S, a, true), b = sm.b; return '<a class="card" href="#/acc/' + a.id + '" style="text-decoration:none"><b>' + esc(a.name) + '</b><div class="sub">' + esc(sm.word) + '</div><div class="kbig">' + num(sm.big) + '</div><div class="row2 sub" style="margin-top:6px"><span>' + esc(a.labels.me) + ': ' + num(b.me) + '</span><span>' + esc(a.labels.them) + ': ' + num(b.them) + '</span></div></a>'; }).join('') + '</div>' + (canAdd() ? h : '') + '<h2>تفاصيل القيود (آخر 3 أشهر)</h2><div class="card list">' + (own.length ? own.map(e => entryRow(e)).join('') : emptyBox('لا توجد حركات خلال آخر 3 أشهر')) + '</div>';
+    main.innerHTML = '<h1>' + esc((Store.rec && Store.rec.name) || 'حسابك') + '</h1><div class="grid g2">' + accs.map(a => { const sm = summary(S, a, true), b = sm.b; return '<a class="card" href="#/acc/' + a.id + '" style="text-decoration:none"><b>' + esc(a.name) + '</b><div class="sub">' + esc(sm.word) + '</div><div class="kbig">' + num(sm.big) + '</div><div class="row2 sub" style="margin-top:6px"><span>' + esc(a.labels.me) + ': ' + num(b.me) + '</span><span>' + esc(a.labels.them) + ': ' + num(b.them) + '</span></div></a>'; }).join('') + '</div>' + (canAdd() ? rh : '') + '<h2>تفاصيل القيود (آخر 3 أشهر)</h2><div class="card list">' + (own.length ? own.map(e => entryRow(e)).join('') : emptyBox('لا توجد حركات خلال آخر 3 أشهر')) + '</div>';
     bindHomeQuick(main); return;
   }
-  /* Collapsible مستحق هذا الشهر with سددت + تجاهل */
+
+  /* Collect due monthly recurring items upfront for hero badge + collapsible card */
   const dueRows = [], skippedRows = [];
   accs.forEach(a => monthlyState(S, a, mk).forEach(x => {
     if (!x.e && x.m.amount > 0) { if (x.skipped) skippedRows.push({ a, m: x.m }); else dueRows.push({ a, m: x.m }); }
   }));
+
+  let h = '';
+
+  /* 1) Compact Greeting Hero (intentionally omits Net Worth — kept inside Wealth tab) */
+  const now = new Date(), hr = now.getHours();
+  const gr = hr < 12 ? 'صباح الخير' : hr < 18 ? 'مساء الخير' : 'مساء النور';
+  const owner = (S.settings && S.settings.owner) ? ' يا ' + S.settings.owner : '';
+  const todayN = S.entries.filter(e => !e.del && e.date === today).length;
+  const hUrl = homeStandaloneHref();
+  h += '<div class="card greet"><div class="gtitle">' + gr + esc(owner) + ' ✨</div><div class="gsub">' + esc(fmtDate(today)) + ' · ' + (todayN ? 'سجلت ' + todayN + (todayN === 1 ? ' حركة' : todayN === 2 ? ' حركتين' : ' حركات') + ' اليوم' : 'لا توجد حركات مسجلة اليوم بعد') + '</div>' +
+    '<div class="gstats" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+    (hs.length ? '<a href="' + hUrl + '" class="gpill" style="color:#fff;text-decoration:none;font-weight:700">🎙️ ' + esc(hs[0].name) + ' السريع</a>' : '') +
+    (dueRows.length ? '<button type="button" class="gpill" id="jumpDue" style="color:#fff;border:0;cursor:pointer">⏰ ' + dueRows.length + ' مستحق هذا الشهر</button>' : '') +
+    '</div></div>';
+
+  /* 2) Two-Column KPI Overview: Home Summary + Installment Collection */
+  const kpiCards = [];
+  const homeAcc = hs[0] || null;
+  const homeMs = homeAcc ? homeMonthStats(S, homeAcc.id, mk) : null;
+  if (homeAcc) {
+    const hb = balances(S)[homeAcc.id] || { me: 0, them: 0, bal: 0 };
+    const hTone = hb.bal > 0 ? 'owe' : hb.bal < 0 ? 'pos' : '';
+    kpiCards.push(
+      '<div class="card dkpi" data-go-href="#/acc/' + homeAcc.id + '" style="cursor:pointer">' +
+        '<div class="dkpi-top"><span class="dkpi-lbl">🏠 ' + esc(homeAcc.name) + '</span><a class="dkpi-act" href="' + hUrl + '" onclick="event.stopPropagation()">سجّل ←</a></div>' +
+        '<div class="dkpi-val ' + hTone + '">' + num(hb.bal) + ' <span style="font-size:.76rem;font-weight:600;color:var(--mut)">ج</span></div>' +
+        '<div class="dkpi-sub"><span>الرصيد الصافي</span><span>' + esc(fmtMonth(mk)) + '</span></div>' +
+        '<div class="dkpi-meta"><span>' + esc(homeAcc.labels.me) + ': <b>' + num(homeMs.bought) + '</b></span><span>' + esc(homeAcc.labels.them) + ': <b class="pos">' + num(homeMs.paid) + '</b></span></div>' +
+      '</div>'
+    );
+  }
+
+  const ap = livePlans(S).map(planStats).filter(x => !x.done);
+  const mc = monthCollection(S, mk);
+  if (ap.length || mc.scheduled > 0) {
+    const rem = r2(ap.reduce((s, x) => s + x.remaining, 0)), late = r2(ap.reduce((s, x) => s + x.late, 0));
+    const badgeCls = late > 0 ? 'bad' : (mc.pct >= 100 && mc.scheduled > 0 ? '' : 'warn');
+    const badgeTxt = late > 0 ? ('متأخر ' + fmt(late)) : (mc.scheduled > 0 ? (mc.pct + '%') : (ap.length + ' نشط'));
+    kpiCards.push(
+      '<a class="card dkpi" href="#/plans">' +
+        '<div class="dkpi-top"><span class="dkpi-lbl">📅 التقسيط</span><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
+        '<div class="dkpi-val">' + num(rem) + ' <span style="font-size:.76rem;font-weight:600;color:var(--mut)">ج</span></div>' +
+        '<div class="dkpi-sub"><span>المتبقي لدى الناس</span>' + (mc.scheduled > 0 ? '<span>' + mc.paidCount + '/' + mc.totalCount + ' قسط</span>' : '') + '</div>' +
+        (mc.scheduled > 0 ? '<div class="dash-track"><i style="width:' + Math.min(100, Math.max(0, mc.pct)) + '%"></i></div><div class="dkpi-meta"><span>محصّل: <b class="pos">' + num(mc.collected) + '</b> من ' + num(mc.scheduled) + ' ج</span></div>' : '') +
+      '</a>'
+    );
+  }
+  if (kpiCards.length) {
+    h += '<div class="dash-grid' + (kpiCards.length === 1 ? ' one' : '') + '">' + kpiCards.join('') + '</div>';
+  }
+
+  /* 3) Upcoming Monthly Obligations / Reminders (top 3 nearest due) */
+  const rawRems = ((S.settings && S.settings.reminders) || []).filter(r => r && !r.off);
+  if (rawRems.length) {
+    const sortedRems = rawRems.map(r => ({ r, info: dashRemInfo(r.day, now) })).sort((a, b) => a.info.diff - b.info.diff);
+    const remSum = r2(rawRems.reduce((s, r) => s + (Number(r.amount) || 0), 0));
+    const top3 = sortedRems.slice(0, 3);
+    h += '<div class="card dash-card">' +
+      '<div class="dash-hd"><b>🔔 الالتزامات القادمة</b><div class="dash-hd-r"><span class="badge">' + rawRems.length + (remSum > 0 ? ' · ' + esc(fmt(remSum)) + ' ج' : '') + '</span><a class="dash-link" href="#/settings">إدارة ←</a></div></div>' +
+      '<div>' + top3.map(({ r, info }) =>
+        '<div class="rem-row">' +
+          '<div class="rem-info"><div class="rem-name">' + esc(r.name || 'تذكير') + '</div><div class="rem-day">استحقاق يوم ' + info.displayDay + '</div></div>' +
+          (Number(r.amount) > 0 ? '<div class="rem-amt">' + num(r.amount) + ' ج</div>' : '') +
+          '<span class="rem-due ' + info.cls + '">' + esc(info.label) + '</span>' +
+        '</div>'
+      ).join('') + '</div>' +
+      (sortedRems.length > 3 ? '<div class="dash-more">و' + (sortedRems.length - 3) + ' التزامات أخرى في الإعدادات</div>' : '') +
+    '</div>';
+  }
+
+  /* 4) Mini Home Category Breakdown Chart (current month purchases, top 5) */
+  if (homeAcc && homeMs && homeMs.bought > 0) {
+    const byCat = {};
+    S.entries.forEach(e => {
+      if (e.acc !== homeAcc.id || e.del || e.side !== 'me' || monthKey(e.date) !== mk) return;
+      const c = e.cat || 'أخرى';
+      byCat[c] = (byCat[c] || 0) + Math.round((Number(e.amount) || 0) * 100);
+    });
+    const ranked = Object.keys(byCat).map(c => ({ cat: c, val: byCat[c] / 100 })).sort((a, b) => b.val - a.val);
+    let slices = ranked.slice(0, 5);
+    if (ranked.length > 5) {
+      const rest = r2(ranked.slice(5).reduce((s, x) => s + x.val, 0));
+      if (rest > 0) slices.push({ cat: 'باقي الفئات', val: rest });
+    }
+    const total = r2(slices.reduce((s, x) => s + x.val, 0)) || 1;
+    const palette = ['var(--pri)', '#c98a24', '#2e6db4', '#7c5cbf', '#2d8f6f', '#8a9490'];
+    let cursorX = 0;
+    const svgRects = slices.map((sl, i) => {
+      const w = (sl.val / total) * 100;
+      const rect = '<rect x="' + cursorX.toFixed(2) + '" y="0" width="' + Math.max(0.6, w).toFixed(2) + '" height="10" fill="' + palette[i % palette.length] + '"/>';
+      cursorX += w;
+      return rect;
+    }).join('');
+    h += '<div class="card dash-card">' +
+      '<div class="dash-hd"><b>📊 توزيع ' + esc(homeAcc.name) + '</b><div class="dash-hd-r"><span class="badge">' + esc(fmtMonth(mk)) + ' · ' + esc(fmt(total)) + ' ج</span><a class="dash-link" href="#/reports">التقارير ←</a></div></div>' +
+      '<svg class="cat-stack" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">' + svgRects + '</svg>' +
+      '<div class="cat-bars">' + slices.map((sl, i) => {
+        const pct = Math.round((sl.val / total) * 100);
+        const col = palette[i % palette.length];
+        const em = CAT_EMOJI[sl.cat] || '•';
+        return '<div class="cbar-row">' +
+          '<span class="cbar-name"><i class="cbar-dot" style="background:' + col + '"></i><span>' + (sl.cat === 'باقي الفئات' ? 'باقي الفئات' : em + ' ' + esc(sl.cat)) + '</span></span>' +
+          '<span class="cbar-track"><i style="width:' + Math.max(3, pct) + '%;background:' + col + '"></i></span>' +
+          '<span class="cbar-val"><b>' + num(sl.val) + '</b> · ' + pct + '%</span>' +
+        '</div>';
+      }).join('') + '</div>' +
+    '</div>';
+  }
+
+  /* 5) Collapsible مستحق هذا الشهر with سددت + تجاهل */
   if (dueRows.length || skippedRows.length) {
     const dueSum = r2(dueRows.reduce((s, x) => s + x.m.amount, 0));
     const isOpen = LS.get('dueOpen', true);
-    h += '<details class="card due-box" id="dueBox" style="margin-top:16px"' + (isOpen ? ' open' : '') + '><summary><b>مستحق هذا الشهر</b><span class="badge ' + (dueRows.length ? 'warn' : '') + '">' + (dueRows.length ? dueRows.length + ' · ' + esc(fmt(dueSum)) + ' ج' : 'مكتمل') + '</span><span class="chev">›</span></summary><div class="due-body"><div class="list">' +
+    h += '<details class="card due-box" id="dueBox" style="margin-bottom:12px"' + (isOpen ? ' open' : '') + '><summary><b>مستحق هذا الشهر</b><span class="badge ' + (dueRows.length ? 'warn' : '') + '">' + (dueRows.length ? dueRows.length + ' · ' + esc(fmt(dueSum)) + ' ج' : 'مكتمل') + '</span><span class="chev">›</span></summary><div class="due-body"><div class="list">' +
       (dueRows.length ? dueRows.map(x => {
         const inc = kindOf(x.a) === 'current';
         return '<div class="item" style="cursor:default;flex-wrap:wrap"><div class="mid"><div class="t">' + esc(x.m.name) + '</div><div class="sub">' + esc(x.a.name) + ' · ' + esc(fmtMonth(mk)) + '</div></div><div class="amt owe">' + num(x.m.amount) + '</div><div class="btns" style="gap:6px"><button class="btn xs ok" data-act="mpay" data-acc="' + x.a.id + '" data-mid="' + x.m.id + '" data-mk="' + mk + '" type="button">' + (inc ? 'خصمت' : 'سددت') + '</button><button class="btn xs ghost" data-act="mskip" data-acc="' + x.a.id + '" data-mid="' + x.m.id + '" data-mk="' + mk + '" type="button">تجاهل</button></div></div>';
       }).join('') : '<div class="sub" style="padding:10px 4px">لا توجد بنود متبقية هذا الشهر.</div>') +
       '</div>' + (skippedRows.length ? '<div class="row2 sub" style="padding:8px 4px 2px;border-top:1px solid var(--line)"><span>تم تجاهل ' + skippedRows.length + ' بند هذا الشهر</span><button class="btn xs ghost" data-act="munskipall" data-mk="' + mk + '" type="button">إظهار المتجاهَل</button></div>' : '') + '</div></details>';
   }
+
+  /* 6) Compact Quick-Register Account Grid */
+  h += '<h2>تسجيل سريع</h2><div class="qgrid">' + accs.map(a => '<button type="button" class="qbtn" data-act="add" data-acc="' + a.id + '"><b>' + esc(a.name) + '</b><span>' + KINDS[kindOf(a)].n + '</span></button>').join('') + '</div>';
+
+  /* 7) Funds */
   const funds = accs.filter(a => kindOf(a) === 'fund');
   if (funds.length) h += '<h2>الصناديق</h2><div class="grid g2">' + funds.map(a => {
     const sm = summary(S, a), ms = monthlyState(S, a, mk).filter(x => !x.skipped || x.e), paid = ms.filter(x => x.e).length;
     return '<a class="card" href="#/acc/' + a.id + '"><div class="row2"><b>' + esc(a.name) + '</b>' + (ms.length ? '<span class="badge ' + (paid === ms.length ? '' : 'warn') + '">شهريات ' + paid + ' من ' + ms.length + '</span>' : '') + '</div><div class="kbig ' + toneCls(sm.tone) + '">' + num(sm.big) + '</div><div class="sub">' + esc(sm.word) + ' · ' + esc(a.labels.them) + ' ' + num(sm.b.them) + ' · ' + esc(a.labels.me) + ' ' + num(sm.b.me) + '</div>' + (ms.length ? '<div class="bar"><i style="width:' + Math.round(paid / ms.length * 100) + '%;background:var(--pri)"></i></div>' : '') + '</a>';
   }).join('') + '</div>';
+
+  /* 8) People */
   const ppl = allPeople(S);
   if (ppl.length) {
     const pos = r2(ppl.filter(x => x.net > 0).reduce((s, x) => s + x.net, 0)), neg = r2(ppl.filter(x => x.net < 0).reduce((s, x) => s - x.net, 0));
     h += '<h2>الناس</h2><div class="card"><div class="grid g3"><div class="kpi"><span class="sub">لي عند الناس</span><b class="pos">' + num(pos) + '</b></div><div class="kpi"><span class="sub">علي للناس</span><b class="owe">' + num(neg) + '</b></div></div><div class="list" style="margin-top:8px">' + ppl.slice(0, 6).map(p => '<a class="item" href="#/acc/' + p.acc + '" style="text-decoration:none;color:inherit"><div class="mid"><div class="t">' + esc(p.name) + '</div><div class="sub">' + esc(accName(p.acc)) + '</div></div><div class="amt ' + (p.net > 0 ? 'pos' : 'owe') + '">' + (p.net > 0 ? 'لي ' : 'علي ') + num(Math.abs(p.net)) + '</div></a>').join('') + '</div>' + (ppl.length > 6 ? '<div class="sub" style="padding-top:8px">والباقي في تبويب الحسابات</div>' : '') + '</div>';
   }
-  const ap = livePlans(S).map(planStats).filter(x => !x.done);
-  const mc = monthCollection(S, mk);
-  if (ap.length || mc.scheduled > 0) {
-    const rem = r2(ap.reduce((s, x) => s + x.remaining, 0)), late = r2(ap.reduce((s, x) => s + x.late, 0));
-    h += '<h2>التقسيط</h2><a class="card" href="#/plans" style="text-decoration:none"><div class="grid g3"><div class="kpi"><span class="sub">المتبقي لدى الناس</span><b>' + num(rem) + '</b></div><div class="kpi"><span class="sub">تحصيل ' + esc(fmtMonth(mk)) + '</span><b class="pos">' + mc.pct + '%</b></div>' + (late > 0 ? '<div class="kpi"><span class="sub">متأخر</span><b class="neg">' + num(late) + '</b></div>' : '<div class="kpi"><span class="sub">متبقي هذا الشهر</span><b class="owe">' + num(mc.remaining) + '</b></div>') + '</div>' + (mc.scheduled > 0 ? '<div class="row2 sub" style="margin-top:8px"><span>تم تحصيل ' + num(mc.collected) + ' من ' + num(mc.scheduled) + ' ج</span><span>' + mc.paidCount + ' من ' + mc.totalCount + ' قسط</span></div><div class="bar"><i style="width:' + mc.pct + '%;background:var(--pri)"></i></div>' : '') + '</a>';
-  }
+
+  /* 9) Recent 6 Entries */
   const rec = S.entries.filter(e => !e.del && accs.some(a => a.id === e.acc)).sort((x, y) => cmpEntries(y, x)).slice(0, 6);
   h += '<h2>آخر العمليات</h2><div class="card list">' + (rec.length ? rec.map(e => entryRow(e)).join('') : emptyBox('لا توجد قيود')) + '</div>';
+
   main.innerHTML = h;
   const db = $('#dueBox', main); if (db) db.ontoggle = () => LS.set('dueOpen', db.open);
-  bindHomeQuick(main);
+  const jd = $('#jumpDue', main); if (jd && db) jd.onclick = () => { db.open = true; db.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $$('[data-go-href]', main).forEach(el => el.onclick = () => { location.hash = el.dataset.goHref; });
 };
 
 /* ---------- accounts: upgraded dashboard view ---------- */
