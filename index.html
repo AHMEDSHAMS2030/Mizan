@@ -353,7 +353,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
-const APP_VER = 'v5.7';
+const APP_VER = 'v5.8';
 const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyCCquMlZnPfrJjcnVi4Zn61w_38O2shoXPLAh_lucq9ZhiGFTm_TpPaHG3wns6yKYT/exec';
 const PUBLIC_APP_URL = 'https://ahmedshams2030.github.io/mizan/';
 function gasDepId(u) { const m = /\/macros\/s\/([A-Za-z0-9_-]+)\/exec/i.exec(String(u || '')); return m ? m[1] : ''; }
@@ -933,15 +933,19 @@ function notifyText(a, e) {
   if (k === 'debts' && e.person) { const p = peopleOf(S, a.id).find(x => x.name === e.person), net = p ? p.net : 0; L.push('━━━━━━━━━━', net > 0 ? '🟠 *المتبقي عليك لي:* ' + fmt(net) + ' ج' : net < 0 ? '🟠 *المتبقي لك عندي:* ' + fmt(-net) + ' ج' : '✅ الرصيد بيننا متساوٍ'); }
   else if (k === 'current') { const sm = summary(S, a, true); L.push('━━━━━━━━━━', '🟠 *' + sm.word + ':* ' + fmt(sm.big) + ' ج'); }
   else if (k === 'home') {
-    const mk = monthKey(e.date) || monthNow(), prevMk = shiftMonth(mk, -1);
-    const prevNet = priorNetBeforeMonth(S, a.id, mk);
-    const hs = homeMonthStats(S, a.id, mk);
     const b = balances(S)[a.id] || { me: 0, them: 0, bal: 0 };
-    const covered = (prevNet > 0 && hs.paid >= prevNet) || (prevNet < 0 && hs.bought >= Math.abs(prevNet));
-    const showCf = prevNet !== 0 && !covered;
     L.push('━━━━━━━━━━');
-    if (showCf) L.push('🔄 *مرحل من ' + fmtMonth(prevMk) + ':* ' + fmt(Math.abs(prevNet)) + ' ج (' + (prevNet > 0 ? 'مديونية' : 'رصيد دائن') + ')');
-    L.push('🛒 *' + a.labels.me + ' ' + fmtMonth(mk) + ':* ' + fmt(hs.bought) + ' ج', '💚 *' + a.labels.them + ' / مرتجع ' + fmtMonth(mk) + ':* ' + fmt(hs.paid) + ' ج', '📌 *الرصيد الصافي' + (showCf ? ' (شامل المرحّل)' : ' الحالي') + ':* ' + fmt(b.bal) + ' ج');
+    if (e.side === 'them') {
+      const mk = monthKey(e.date) || monthNow(), prevMk = shiftMonth(mk, -1);
+      const prevNet = priorNetBeforeMonth(S, a.id, mk);
+      const hs = homeMonthStats(S, a.id, mk);
+      const covered = (prevNet > 0 && hs.paid >= prevNet) || (prevNet < 0 && hs.bought >= Math.abs(prevNet));
+      const showCf = prevNet !== 0 && !covered;
+      if (showCf) L.push('🔄 *مرحل من ' + fmtMonth(prevMk) + ':* ' + fmt(Math.abs(prevNet)) + ' ج (' + (prevNet > 0 ? 'مديونية' : 'رصيد دائن') + ')');
+      L.push('🛒 *' + a.labels.me + ' ' + fmtMonth(mk) + ':* ' + fmt(hs.bought) + ' ج', '💚 *' + a.labels.them + ' / مرتجع ' + fmtMonth(mk) + ':* ' + fmt(hs.paid) + ' ج', '📌 *الرصيد الصافي' + (showCf ? ' (شامل المرحّل)' : ' الحالي') + ':* ' + fmt(b.bal) + ' ج');
+    } else {
+      L.push('📌 *الرصيد:* ' + fmt(b.bal) + ' ج');
+    }
   }
   const lk = Links.forAccount(a.id, e.person); if (lk) L.push('', '🔗 تابع حسابك من هنا:', lk);
   return L.join('\n');
