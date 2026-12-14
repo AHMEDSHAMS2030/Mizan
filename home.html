@@ -1025,7 +1025,7 @@ function renderApp() {
     '</section>' +
 
     '<footer class="foot">' +
-      (isAdm ? '<a href="./index.html">فتح ميزان الكامل</a><button type="button" id="logoutBtn">تسجيل خروج</button>' : '<span>مسجل عبر رابط مشارك · ' + esc((App.rec && App.rec.name) || '') + '</span>') +
+      (isAdm ? '<a href="./index.html">فتح ميزان الكامل</a><button type="button" id="copyIconBtn">نسخ رابط الأيقونة (بدون باسورد)</button><button type="button" id="logoutBtn">تسجيل خروج</button>' : '<span>مسجل عبر رابط مشارك · ' + esc((App.rec && App.rec.name) || '') + '</span>') +
     '</footer>';
 
   // Bind AI controls
@@ -1100,8 +1100,15 @@ function renderApp() {
   mAmt.onkeydown = e => { if (e.key === 'Enter') submitManual(); };
   $('#mNote').onkeydown = e => { if (e.key === 'Enter') submitManual(); };
 
-  // Bind recent delete & logout
+  // Bind recent delete, shortcut link copy & logout
   $$('[data-del]').forEach(b => b.onclick = () => { if (confirm('حذف هذه الحركة؟')) deleteEntries([b.dataset.del]); });
+  if ($('#copyIconBtn')) $('#copyIconBtn').onclick = async () => {
+    const base = location.origin + location.pathname;
+    let hash = '#k=' + encodeURIComponent(App.key);
+    if (App.url && App.url !== DEFAULT_SYNC_URL) hash += '&u=' + encodeURIComponent(App.url);
+    const ok = await copyText(base + hash);
+    toast(ok ? 'تم نسخ الرابط! افتحه في Safari ثم Add to Home Screen' : 'تعذر النسخ', ok ? 'ok' : 'bad');
+  };
   if ($('#logoutBtn')) $('#logoutBtn').onclick = () => {
     if (!confirm('تسجيل الخروج من هذا الجهاز؟ (لن تُحذف أي بيانات من Google Drive)')) return;
     localStorage.removeItem('ek.cfg'); localStorage.removeItem('ek.homeCache');
@@ -1111,6 +1118,25 @@ function renderApp() {
 
 $('#refBtn').onclick = () => { if (App.key && App.url) syncNow(true); };
 
+function parseHashAuth() {
+  const h = String(location.hash || '');
+  const m = /^#k=(.+)$/.exec(h);
+  if (!m) return null;
+  let raw = m[1], url = '';
+  const ui = raw.indexOf('&u=');
+  if (ui >= 0) {
+    const rawUrl = raw.slice(ui + 3);
+    raw = raw.slice(0, ui);
+    try { url = decodeURIComponent(rawUrl); } catch (e) { url = rawUrl; }
+  }
+  let key = raw;
+  try { key = decodeURIComponent(raw); } catch (e) { key = raw; }
+  key = key.trim();
+  if (!key) return null;
+  if (url && !/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)) url = '';
+  return { key, url };
+}
+
 function boot() {
   const linkUrl = DEP ? ('https://script.google.com/macros/s/' + DEP + '/exec') : '';
   if (RK) {
@@ -1118,11 +1144,21 @@ function boot() {
     App.key = RK;
     App.role = 'rec';
   } else {
-    const cfg = LS.get('cfg', null);
-    if (!cfg || !cfg.key) { setSync('err', 'غير مسجل'); renderLogin(); return; }
-    App.url = cfg.url || DEFAULT_SYNC_URL;
-    App.key = cfg.key;
-    App.role = 'admin';
+    const ha = parseHashAuth();
+    const cfg = LS.get('cfg', null) || {};
+    if (ha && ha.key) {
+      App.url = ha.url || cfg.url || DEFAULT_SYNC_URL;
+      App.key = ha.key;
+      App.role = 'admin';
+      LS.set('cfg', { url: App.url, key: App.key });
+      const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      if (standalone) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    } else {
+      if (!cfg.key) { setSync('err', 'غير مسجل'); renderLogin(); return; }
+      App.url = cfg.url || DEFAULT_SYNC_URL;
+      App.key = cfg.key;
+      App.role = 'admin';
+    }
   }
   if (loadCache()) renderApp();
   syncNow(true);
