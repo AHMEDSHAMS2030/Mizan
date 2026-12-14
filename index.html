@@ -393,7 +393,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
-const APP_VER = 'v6.0';
+const APP_VER = 'v6.1';
 const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzg-Ca7PLBmw05wnOL6Dw2bfucWCRgLmcIIGz8dIl-lYF_TdR8LyCn0DUW3BLBZHoxk/exec';
 const PUBLIC_APP_URL = 'https://ahmedshams2030.github.io/mizan/';
 function gasDepId(u) { const m = /\/macros\/s\/([A-Za-z0-9_-]+)\/exec/i.exec(String(u || '')); return m ? m[1] : ''; }
@@ -2261,7 +2261,7 @@ V.home = main => {
   const hUrl = homeStandaloneHref();
   h += '<div class="card greet"><div class="gtitle">' + gr + esc(owner) + ' ✨</div><div class="gsub">' + esc(fmtDate(today)) + ' · ' + (todayN ? 'سجلت ' + todayN + (todayN === 1 ? ' حركة' : todayN === 2 ? ' حركتين' : ' حركات') + ' اليوم' : 'لا توجد حركات مسجلة اليوم بعد') + '</div>' +
     '<div class="gstats" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
-    (hs.length ? '<a href="' + hUrl + '" class="gpill" style="color:#fff;text-decoration:none;font-weight:700">🎙️ ' + esc(hs[0].name) + ' السريع</a>' : '') +
+    (hs.length ? '<a href="' + hUrl + '" class="gpill" style="color:#fff;text-decoration:none;font-weight:700">🏠 ' + esc(hs[0].name) + ' السريع</a>' : '') +
     (dueRows.length ? '<button type="button" class="gpill" id="jumpDue" style="color:#fff;border:0;cursor:pointer">⏰ ' + dueRows.length + ' مستحق هذا الشهر</button>' : '') +
     '</div></div>';
 

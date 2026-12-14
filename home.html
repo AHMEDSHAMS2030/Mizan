@@ -64,53 +64,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kcell span{display:block;font-size:.74rem;opacity:.86}
 .kcell b{display:block;font-size:1.12rem;font-weight:800;margin-top:2px;letter-spacing:-.2px}
 
-/* AI Assistant card */
-.ai-card{border:1.5px solid color-mix(in srgb,var(--pri) 34%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--pri-t) 42%,var(--card)),var(--card) 68%)}
-.ai-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.ai-title{display:flex;align-items:center;gap:6px;font-weight:800;font-size:.96rem}
-.mode-tag{font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--pri);cursor:pointer}
-.mode-tag.ai{background:var(--pri-t);border-color:color-mix(in srgb,var(--pri) 35%,transparent)}
-.ai-bar{display:flex;align-items:flex-end;gap:8px}
-.mic-btn{width:52px;height:52px;border-radius:50%;border:0;background:var(--pri-g);color:#fff;display:grid;place-items:center;flex-shrink:0;cursor:pointer;box-shadow:0 6px 18px color-mix(in srgb,var(--pri) 34%,transparent);transition:transform .15s,box-shadow .15s}
-.mic-btn:active{transform:scale(.94)}
-.mic-btn.rec{background:var(--bad);box-shadow:0 0 0 8px color-mix(in srgb,var(--bad) 22%,transparent);animation:recPulse 1.2s infinite}
-.mic-btn:disabled{opacity:.55;cursor:not-allowed}
-.ai-in-wrap{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.ai-in{width:100%;min-height:52px;max-height:130px;padding:12px 13px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);resize:none;line-height:1.4;outline:none;font-size:.96rem}
-.ai-in:focus{border-color:var(--pri)}
-.go-btn{height:52px;padding:0 15px;border-radius:14px;border:0;background:var(--pri);color:#fff;font-weight:700;font-size:.92rem;cursor:pointer;flex-shrink:0}
-.go-btn:active{transform:scale(.97)}
-.go-btn:disabled{opacity:.55;cursor:not-allowed}
-.rec-stat{display:none;align-items:center;justify-content:space-between;margin-top:8px;padding:7px 11px;border-radius:10px;background:var(--bad-t);color:var(--bad);font-size:.82rem;font-weight:700}
-.rec-stat.on{display:flex}
-.hint-box{display:none;margin-top:8px;padding:8px 11px;border-radius:10px;background:var(--gold-t);color:var(--ink);font-size:.8rem;line-height:1.5}
-.hint-box.on{display:block}
-.tr-box{display:none;margin-top:8px;padding:7px 10px;border-radius:10px;background:var(--pri-t);color:var(--ink);font-size:.82rem}
-.tr-box.on{display:block}
-.ex-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.ex-chip{font-size:.74rem;padding:4px 9px;border-radius:99px;border:1px dashed var(--line);background:transparent;color:var(--mut);cursor:pointer}
-.ex-chip:active{background:var(--pri-t);color:var(--pri)}
-
-/* Review parsed items */
-.rev-box{display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.rev-box.on{display:block}
-.rev-head{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}
-.rev-head b{font-size:.9rem}
-.rev-head .sp{margin-inline-start:auto}
-.rev-list{display:flex;flex-direction:column;gap:8px}
-.rev-item{padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line2);display:flex;flex-direction:column;gap:7px}
-.rev-top{display:flex;align-items:center;gap:6px}
-.side-tog{height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--line);font-size:.8rem;font-weight:700;cursor:pointer;flex-shrink:0}
-.side-tog.me{background:var(--bad-t);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
-.side-tog.them{background:var(--ok-t);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
-.rev-amt{width:96px;height:36px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:1rem;text-align:center}
-.rev-cat{flex:1;min-width:0;height:36px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:.86rem;font-weight:600}
-.rev-del{width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:var(--bad);font-size:1.15rem;cursor:pointer;flex-shrink:0}
-.rev-note{width:100%;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:.85rem}
-.rev-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
-.rev-tot{font-size:.88rem;color:var(--mut)}
-.rev-tot b{color:var(--ink);font-size:1.02rem}
-
 /* Buttons & inputs */
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:.94rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.pri{background:var(--pri-g);color:#fff;border:0;box-shadow:0 6px 16px color-mix(in srgb,var(--pri) 26%,transparent)}
@@ -185,10 +138,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .toast.ok{background:var(--ok)}
 .toast button{background:rgba(255,255,255,.18);border:0;color:#fff;padding:4px 10px;border-radius:8px;font-weight:700;font-size:.8rem;cursor:pointer;flex-shrink:0}
 
+.hint-box{display:none;margin-top:8px;padding:8px 11px;border-radius:10px;background:var(--gold-t);color:var(--ink);font-size:.8rem;line-height:1.5}
+.hint-box.on{display:block}
 .empty{text-align:center;color:var(--mut);font-size:.86rem;padding:18px 8px}
 
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-@keyframes recPulse{0%,100%{box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 26%,transparent)}50%{box-shadow:0 0 0 13px color-mix(in srgb,var(--bad) 10%,transparent)}}
 </style>
 </head>
 <body>
@@ -199,7 +153,7 @@ button,input,select,textarea{font:inherit;color:inherit}
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6.5a2.5 2.5 0 0 1 5 0V21"/></svg>
       </div>
       <span id="hdrName">Home</span>
-      <span class="ver">v6.0</span>
+      <span class="ver">v6.1</span>
     </div>
     <span class="sync-pill" id="syncPill"><i class="dot" id="syncDot"></i><span id="syncTxt">جاهز</span></span>
     <button class="top-btn ic" id="refBtn" type="button" title="تحديث" aria-label="تحديث">
@@ -270,27 +224,14 @@ const App = {
   key: '',
   role: RK ? 'rec' : 'admin',
   rec: null,
-  aiEnabled: false,
   S: null,
   ver: 0,
   cursor: 0,
   side: 'me',
   cat: 'بقالة',
-  parsed: [],
-  parseSrc: 'local',
-  transcript: '',
-  warn: '',
   file: null,
   showDt: false,
-  recording: false,
-  busyParse: false,
-  busySave: false,
-  recObj: null,
-  recChunks: [],
-  recStream: null,
-  recTimer: null,
-  recSec: 0,
-  speechObj: null
+  busySave: false
 };
 
 async function api(payload) {
@@ -408,95 +349,6 @@ async function copyText(t) {
 }
 
 /* Instant client-side Egyptian-Arabic parser (mirrors server localParseHomeItems_) */
-function matchCatLocal(text, cats) {
-  const nt = normAr(text), otherN = normAr('أخرى');
-  const nmap = {}; cats.forEach(c => { nmap[normAr(c)] = c; });
-  const pick = prefs => { for (const p of prefs) if (nmap[normAr(p)]) return nmap[normAr(p)]; return nmap[otherN] || cats[cats.length - 1] || 'أخرى'; };
-  let best = '', bl = 0;
-  for (const c of cats) { const nc = normAr(c); if (!nc || nc === otherN) continue; if (nt.includes(nc) && nc.length > bl) { best = c; bl = nc.length; } }
-  if (best) return best;
-  const rules = [
-    [['بريدفاست', 'breadfast', 'كرواسون', 'باتيه', 'فينو', 'توست', 'مخبوزات', 'عيش', 'خبز', 'معجنات', 'كيك'], ['بريدفاست', 'بقالة']],
-    [['امازون', 'amazon', 'نون', 'noon', 'جوميا', 'jumia', 'اونلاين', 'اوردر'], ['أمازون', 'أخرى']],
-    [['طلبات', 'talabat', 'انستاشوب', 'instashop', 'دليفري'], ['طلبات', 'بقالة']],
-    [['صيدليه', 'دواء', 'دوا', 'علاج', 'فيتامين', 'برشام', 'العزبي', 'سيف', 'كشف', 'دكتور'], ['صيدلية', 'أخرى']],
-    [['فراخ', 'فرخه', 'بانيه', 'بانية', 'وراك', 'صدور', 'دجاج', 'بط', 'حمام', 'كبد وقوانص', 'شيش'], ['فراخ', 'بقالة']],
-    [['سمك', 'جمبري', 'كاليماري', 'سبيط', 'بلطي', 'بوري', 'رنجه', 'فسيخ', 'ماكريل', 'سالمون', 'سي فود'], ['سمك', 'بقالة']],
-    [['لحمه', 'لحم', 'مفروم', 'بوفتيك', 'ستيك', 'كفته', 'سجق', 'كبده', 'ضاني', 'بتلو', 'برجر', 'جزار'], ['لحمة', 'بقالة']],
-    [['خضار', 'فاكهه', 'طماطم', 'بطاطس', 'بصل', 'خيار', 'كوسه', 'فلفل', 'ليمون', 'تفاح', 'موز', 'برتقال', 'فراوله', 'مانجا', 'ملوخيه', 'باميه'], ['خضار وفاكهة', 'خضار', 'بقالة']],
-    [['فاتوره', 'فواتير', 'كهربا', 'كهرباء', 'غاز', 'انترنت', 'نت', 'واي فاي', 'موبايل', 'شحن رصيد', 'باقه', 'ايجار', 'بواب', 'اشتراك'], ['فواتير']],
-    [['صيانه', 'سباك', 'كهربائي', 'نجار', 'تصليح', 'تكييف', 'غساله', 'تلاجه', 'ثلاجه', 'بوتاجاز', 'سخان', 'فلتر', 'لمبه', 'دهان'], ['صيانة']],
-    [['ملابس', 'هدوم', 'لبس', 'قميص', 'بنطلون', 'تيشيرت', 'جزمه', 'كوتشي', 'شوز', 'فستان', 'عبايه', 'طرحه', 'شنطه', 'جاكت'], ['ملابس']],
-    [['بقاله', 'سوبر ماركت', 'ماركت', 'كارفور', 'سبينس', 'مترو', 'سعودي', 'كازيون', 'بيم', 'لبن', 'حليب', 'جبنه', 'جبن', 'بيض', 'زيت', 'سمنه', 'سكر', 'رز', 'ارز', 'مكرونه', 'مكرونات', 'دقيق', 'شاي', 'نسكافيه', 'قهوه', 'عصير', 'ميه', 'مياه', 'منظفات', 'صابون', 'اريال', 'برسيل', 'كلور', 'مناديل', 'شامبو', 'فول', 'طعميه', 'عسل', 'مربي', 'زبادي', 'زبده', 'تونه', 'صلصه', 'لانشون'], ['بقالة']]
-  ];
-  for (const [kws, to] of rules) if (kws.some(k => nt.includes(k))) return pick(to);
-  return pick(['أخرى']);
-}
-
-function localParse(raw, cats) {
-  const hasNum = s => /\d+(?:,\d{3})*(?:\.\d+)?/.test(s);
-  const seed = normDigits(raw).replace(/[\r\n;؛+،|]+/g, '\n').split('\n').map(x => x.trim()).filter(Boolean);
-  const parts = [];
-  for (const seg of seed) {
-    let cur = seg, g = 0;
-    while (g++ < 14) {
-      let at = -1, sl = 0, m;
-      const re = /\s+و(?:\s+|(?=[\u0621-\u064AA-Za-z0-9]))/g;
-      while ((m = re.exec(cur)) !== null) {
-        const L = cur.slice(0, m.index).trim(), R = cur.slice(m.index + m[0].length).trim();
-        if (/^(نص|نصف|ربع|تلت|ثلث)(\s|$)/.test(normAr(R))) continue;
-        if (L && R && hasNum(L) && hasNum(R)) { at = m.index; sl = m[0].length; break; }
-      }
-      if (at < 0) break;
-      parts.push(cur.slice(0, at).trim()); cur = cur.slice(at + sl).trim();
-    }
-    if (cur) parts.push(cur);
-  }
-  const clauses = [];
-  for (const seg of parts) {
-    let cur = seg, g = 0;
-    while (g++ < 10) {
-      const m = /([\u0621-\u064AA-Za-z][^\d\n]*?\d+(?:,\d{3})*(?:\.\d+)?(?:\s*(?:جنيهات|جنيه|ج\.م|ج(?=\s)|egp|le))?)\s+(?=[\u0621-\u064AA-Za-z])/i.exec(cur);
-      if (!m) break;
-      const L = m[1].trim(), R = cur.slice(m[0].length).trim();
-      if (/\d+(?:\.\d+)?\s*$/.test(L) && /^(كيلو|كجم|كج|جرام|جم|علبه|علب|ازازه|ازايز|كيس|اكياس|قطعه|قطع|حبه|فرخه|كرتونه|لتر|باكو)(\s|$)/i.test(normAr(R))) break;
-      if (L && R && hasNum(L) && hasNum(R)) { clauses.push(L); cur = R; } else break;
-    }
-    if (cur) clauses.push(cur);
-  }
-  const payRe = /(?:^|\s)(سداد|سديت|سددت|حولت|حولتلها|حولتله|تحويل|دفعت للحساب|مرتجع|رجعت|استرجاع|استرداد|رديت|قبضت|استلمت|ايداع|كاش باك|cashback|refund|return|payment)(?:\s|$)/i;
-  const out = [];
-  for (const c of clauses) {
-    const side = payRe.test(normAr(c)) ? 'them' : 'me';
-    let m, rn = '', ts = -1, tl = 0;
-    if ((m = /(?:^|\s)(?:بـ\s*|ب\s+|بسعر\s+|سعر\s+|تمنه?\s+|ثمنه?\s+|مبلغ\s+|إجمالي\s+|اجمالي\s+|بمبلغ\s+)(\d+(?:,\d{3})*(?:\.\d+)?)/i.exec(c))) { rn = m[1]; ts = m.index; tl = m[0].length; }
-    else if ((m = /(?:^|\s)ب(\d+(?:,\d{3})*(?:\.\d+)?)(?=\s|$|ج)/.exec(c))) { rn = m[1]; ts = m.index; tl = m[0].length; }
-    else if ((m = /(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:جنيهات|جنيه|ج\.م|ج(?=\s|$)|egp|l\.e\.?|le(?=\s|$))/i.exec(c))) { rn = m[1]; ts = m.index; tl = m[0].length; }
-    else {
-      const all = [...c.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g)];
-      if (all.length) { m = all[all.length - 1]; rn = m[0]; ts = m.index; tl = m[0].length; }
-    }
-    if (!rn) continue;
-    let amt = r2(Number(rn.replace(/,/g, '')));
-    if (!isFinite(amt) || amt <= 0 || amt > 10000000) continue;
-    const fm = /^\s+و(نصف|نص|ربع)(?=\s|$)/.exec(c.slice(ts + tl));
-    if (fm && amt >= 1) { amt = r2(amt + (fm[1] === 'ربع' ? 0.25 : 0.5)); tl += fm[0].length; }
-    let note = (c.slice(0, ts) + ' ' + c.slice(ts + tl))
-      .replace(/(?:^|\s)(?:جنيهات|جنيه|ج\.م|ج|egp|l\.e\.?|le)(?=\s|$)/gi, ' ')
-      .replace(/(?:^|\s)(?:بـ|ب)(?=\s|$)/g, ' ')
-      .replace(/^[\s\-–—:.,،]+|[\s\-–—:.,،]+$/g, '')
-      .replace(/\s+/g, ' ');
-    if (side === 'me') {
-      note = note.replace(/^(?:ممكن\s+|عايز\s+|محتاج\s+)?(?:تسجل|تسجلي|سجل|سجلي|اكتب|اكتبي|ضيف|ضيفي)\s+/i, '')
-        .replace(/^(?:انا\s+)?(?:جبت|جبنا|اشتريت|اشترينا|شريت|دفعت|دفعنا|صرفت|صرفنا|طلبت|طلبنا|عملت|جابت|اشترت|حاسبت على|حاسبت)\s+/i, '')
-        .replace(/^(?:من\s+عند|من|في|على|ع)\s+/i, '').trim();
-    }
-    const cat = side === 'me' ? matchCatLocal(c, cats) : '';
-    if (side === 'me' && normAr(note) === normAr(cat)) note = '';
-    out.push({ side, amount: amt, cat, note: note.slice(0, 120) });
-  }
-  return out;
-}
 
 function compressImg(file, maxW = 960, q = 0.78) {
   return new Promise((res, rej) => {
@@ -519,13 +371,13 @@ function compressImg(file, maxW = 960, q = 0.78) {
 }
 
 function saveCache() {
-  try { LS.set('homeCache', { ver: App.ver, cursor: App.cursor, ai: App.aiEnabled, S: App.S }); } catch (e) {}
+  try { LS.set('homeCache', { ver: App.ver, cursor: App.cursor, S: App.S }); } catch (e) {}
 }
 
 function loadCache() {
   const c = LS.get('homeCache', null);
   if (c && c.S && Array.isArray(c.S.accounts)) {
-    App.S = c.S; App.ver = c.ver || 0; App.cursor = c.cursor || 0; App.aiEnabled = !!c.ai;
+    App.S = c.S; App.ver = c.ver || 0; App.cursor = c.cursor || 0;
     return true;
   }
   return false;
@@ -539,7 +391,6 @@ async function syncNow(checkHello = false) {
       if (h.err) throw new Error(h.err);
       App.role = h.role || App.role;
       App.rec = h.rec || null;
-      App.aiEnabled = !!h.ai;
       if (h.empty) { setSync('err', 'لا توجد بيانات'); renderMsg('لا توجد بيانات على الخادم', 'افتح تطبيق ميزان الرئيسي أولاً لتهيئة البيانات.'); return; }
     }
     const p = await api({ a: 'pull', ver: App.ver, cursor: App.cursor });
@@ -590,7 +441,7 @@ function renderLogin(errMsg = '') {
       const h = await api({ a: 'hello' });
       if (h.err) throw new Error(h.err);
       LS.set('cfg', { url, key });
-      App.role = h.role; App.rec = h.rec || null; App.aiEnabled = !!h.ai;
+      App.role = h.role; App.rec = h.rec || null;
       await syncNow(false);
     } catch (e) {
       renderLogin(e.message === 'AUTH' ? 'كلمة السر غير صحيحة.' : (e.message || 'تعذر الاتصال بالخادم.'));
@@ -598,69 +449,6 @@ function renderLogin(errMsg = '') {
   };
 }
 
-function renderReview(acc, cats) {
-  const box = $('#revBox'); if (!box) return;
-  const tr = $('#trBox'), hb = $('#hintBox');
-  if (tr) { tr.textContent = App.transcript ? 'المُلتقط: «' + App.transcript + '»' : ''; tr.classList.toggle('on', !!App.transcript); }
-  if (hb) { hb.textContent = App.warn || ''; hb.classList.toggle('on', !!App.warn); }
-  if (!App.parsed.length) { box.classList.remove('on'); box.innerHTML = ''; return; }
-  const lbl = acc.labels || { me: 'مشتريات', them: 'سداد' };
-  const tot = r2(App.parsed.reduce((s, x) => s + (Number(x.amount) || 0), 0));
-  const n = App.parsed.length;
-  box.classList.add('on');
-  box.innerHTML =
-    '<div class="rev-head"><b>راجع قبل الحفظ (' + n + ')</b>' +
-    '<span class="mode-tag' + (App.parseSrc === 'gemini' ? ' ai' : '') + '" style="cursor:default">' + (App.parseSrc === 'gemini' ? '✦ Gemini AI' : '⚡ محلي') + '</span>' +
-    '<span class="sp"></span>' +
-    '<button type="button" class="btn xs" id="revAdd">+ بند</button>' +
-    '<button type="button" class="btn xs" id="revClr" style="color:var(--bad)">إلغاء</button></div>' +
-    '<div class="rev-list">' + App.parsed.map((it, i) =>
-      '<div class="rev-item" data-ri="' + i + '">' +
-        '<div class="rev-top">' +
-          '<button type="button" class="side-tog ' + it.side + '" data-rtog="' + i + '">' + esc(it.side === 'me' ? (lbl.me || 'مشتريات') : (lbl.them || 'سداد')) + '</button>' +
-          '<input class="rev-amt num" inputmode="decimal" data-ramt="' + i + '" value="' + esc(it.amount) + '" aria-label="المبلغ">' +
-          (it.side === 'me'
-            ? '<select class="rev-cat" data-rcat="' + i + '" aria-label="الفئة">' + cats.map(c => '<option value="' + esc(c) + '"' + (c === it.cat ? ' selected' : '') + '>' + (CAT_EMOJI[c] || '🏷️') + ' ' + esc(c) + '</option>').join('') + '</select>'
-            : '<div style="flex:1;font-size:.82rem;color:var(--ok);font-weight:700;padding-inline:6px">سداد / مرتجع للحساب</div>') +
-          '<button type="button" class="rev-del" data-rdel="' + i + '" aria-label="حذف">×</button>' +
-        '</div>' +
-        '<input class="rev-note" data-rnote="' + i + '" value="' + esc(it.note || '') + '" placeholder="ملاحظة (اختياري)" maxlength="120">' +
-      '</div>'
-    ).join('') + '</div>' +
-    '<div class="rev-foot"><div class="rev-tot">الإجمالي: <b class="num">' + esc(fmt(tot)) + ' ج</b></div>' +
-    '<button type="button" class="btn pri" id="revSave" style="flex:1;min-width:170px"' + (App.busySave ? ' disabled' : '') + '>' + (App.busySave ? 'جارٍ الحفظ...' : 'تأكيد وحفظ (' + n + ')') + '</button></div>';
-
-  $$('[data-rtog]', box).forEach(b => b.onclick = () => {
-    const i = +b.dataset.rtog;
-    App.parsed[i].side = App.parsed[i].side === 'me' ? 'them' : 'me';
-    App.parsed[i].cat = App.parsed[i].side === 'me' ? (App.parsed[i].cat || cats[0] || 'بقالة') : '';
-    renderReview(acc, cats);
-  });
-  $$('[data-ramt]', box).forEach(inp => inp.oninput = () => {
-    const v = parseAmt(inp.value);
-    App.parsed[+inp.dataset.ramt].amount = isFinite(v) ? r2(v) : 0;
-    const t2 = r2(App.parsed.reduce((s, x) => s + (Number(x.amount) || 0), 0));
-    const te = $('.rev-tot b', box); if (te) te.textContent = fmt(t2) + ' ج';
-  });
-  $$('[data-rcat]', box).forEach(sel => sel.onchange = () => { App.parsed[+sel.dataset.rcat].cat = sel.value; });
-  $$('[data-rnote]', box).forEach(inp => inp.oninput = () => { App.parsed[+inp.dataset.rnote].note = inp.value; });
-  $$('[data-rdel]', box).forEach(b => b.onclick = () => { App.parsed.splice(+b.dataset.rdel, 1); renderReview(acc, cats); });
-  $('#revAdd', box).onclick = () => { App.parsed.push({ side: 'me', amount: 0, cat: App.cat || cats[0] || 'بقالة', note: '' }); renderReview(acc, cats); };
-  $('#revClr', box).onclick = () => { App.parsed = []; App.transcript = ''; App.warn = ''; renderReview(acc, cats); };
-  $('#revSave', box).onclick = async () => {
-    const clean = App.parsed.filter(x => Number(x.amount) > 0);
-    if (!clean.length) { toast('أدخل مبلغاً أكبر من صفر', 'bad'); return; }
-    const dt = todayStr(), tm = nowTimeStr();
-    const ok = await saveEntries(acc, clean.map(x => ({
-      side: x.side, amount: r2(x.amount), cat: x.side === 'me' ? (x.cat || 'أخرى') : '', note: (x.note || '').trim(), date: dt, time: tm
-    })));
-    if (ok) {
-      App.parsed = []; App.transcript = ''; App.warn = '';
-      const aiIn = $('#aiText'); if (aiIn) aiIn.value = '';
-      renderApp();
-    }
-  };
-}
 
 async function saveEntries(acc, rows) {
   if (App.busySave) return false;
@@ -769,151 +557,6 @@ async function restoreEntries(ids) {
   } catch (e) { setSync('err', 'خطأ'); toast('تعذر الاسترجاع', 'bad'); }
 }
 
-async function runParse(acc, cats, { text = '', audioBase64 = '', audioMime = '' } = {}) {
-  if (App.busyParse) return;
-  const cleanText = String(text || '').trim();
-  if (!cleanText && !audioBase64) { toast('اكتب المصروف أو سجّله بالصوت', 'bad'); return; }
-  App.warn = '';
-  // Instant zero-latency local parsing when Gemini API key is not configured and input is text
-  if (!App.aiEnabled && !audioBase64) {
-    const items = localParse(cleanText, cats);
-    App.parsed = items;
-    App.parseSrc = 'local';
-    App.transcript = '';
-    if (!items.length) App.warn = 'لم أجد مبلغاً واضحاً. اكتب مثل: فراخ ب 350 وأمازون مكرونات 608';
-    renderReview(acc, cats);
-    return;
-  }
-
-  App.busyParse = true;
-  const gb = $('#goBtn'), mb = $('#micBtn');
-  if (gb) { gb.disabled = true; gb.textContent = '...'; }
-  if (mb) mb.disabled = true;
-  try {
-    const res = await api({ a: 'ai.parse', acc: acc.id, accName: acc.name, cats, text: cleanText, audioBase64, audioMime });
-    if (res.err) throw new Error(res.err);
-    App.parsed = Array.isArray(res.items) ? res.items : [];
-    App.parseSrc = res.src || 'local';
-    App.transcript = res.transcript && (audioBase64 || res.transcript !== cleanText) ? res.transcript : '';
-    App.warn = res.warn || (!App.parsed.length ? 'لم أتعرف على مبلغ أو مصروف واضح، جرّب صياغة أخرى.' : '');
-    if (audioBase64 && res.transcript && $('#aiText')) $('#aiText').value = res.transcript;
-  } catch (e) {
-    if (cleanText) {
-      App.parsed = localParse(cleanText, cats);
-      App.parseSrc = 'local';
-      App.warn = 'تم التحليل محلياً لتعذر الاتصال بالخادم';
-    } else {
-      App.warn = 'تعذر تحليل التسجيل الصوتي: ' + (e.message || 'خطأ غير معروف');
-    }
-  } finally {
-    App.busyParse = false;
-    if (gb) { gb.disabled = false; gb.textContent = 'تحليل'; }
-    if (mb) mb.disabled = false;
-    renderReview(acc, cats);
-  }
-}
-
-function stopRecording(cancel = false) {
-  clearInterval(App.recTimer); App.recTimer = null;
-  if (App.speechObj) {
-    const s = App.speechObj; App.speechObj = null;
-    try { cancel ? s.abort() : s.stop(); } catch (e) {}
-  }
-  if (App.recObj) {
-    const mr = App.recObj; App.recObj = null;
-    mr._cancel = cancel;
-    try { if (mr.state !== 'inactive') mr.stop(); } catch (e) {}
-  }
-  if (App.recStream) {
-    App.recStream.getTracks().forEach(t => t.stop());
-    App.recStream = null;
-  }
-  App.recording = false;
-  const mb = $('#micBtn'), rs = $('#recStat');
-  if (mb) mb.classList.remove('rec');
-  if (rs) rs.classList.remove('on');
-}
-
-async function toggleMic(acc, cats) {
-  if (App.recording) { stopRecording(false); return; }
-  const mb = $('#micBtn'), rs = $('#recStat'), rt = $('#recTime');
-  const setRecUi = label => {
-    App.recording = true; App.recSec = 0;
-    if (mb) mb.classList.add('rec');
-    if (rs) rs.classList.add('on');
-    if (rt) rt.textContent = label + ' 0:00';
-    App.recTimer = setInterval(() => {
-      App.recSec++;
-      if (rt) rt.textContent = label + ' ' + Math.floor(App.recSec / 60) + ':' + pad2(App.recSec % 60);
-      if (App.recSec >= 60) stopRecording(false);
-    }, 1000);
-  };
-
-  // Mode A: Direct audio recording -> Gemini multimodal transcription (most accurate on iPhone Safari)
-  if (App.aiEnabled && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      App.recStream = stream;
-      const mimePrefs = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
-      const mime = mimePrefs.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
-      const mr = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(stream);
-      App.recObj = mr; App.recChunks = [];
-      mr.ondataavailable = ev => { if (ev.data && ev.data.size > 0) App.recChunks.push(ev.data); };
-      mr.onstop = () => {
-        if (mr._cancel) return;
-        const type = mr.mimeType || mime || 'audio/mp4';
-        const blob = new Blob(App.recChunks, { type });
-        if (blob.size < 800) { toast('التسجيل قصير جداً، حاول مرة أخرى', 'bad'); return; }
-        const rd = new FileReader();
-        rd.onload = () => runParse(acc, cats, { audioBase64: rd.result, audioMime: type });
-        rd.readAsDataURL(blob);
-      };
-      mr.start();
-      setRecUi('جارٍ التسجيل...');
-      return;
-    } catch (err) {
-      stopRecording(true);
-      App.warn = 'تعذر فتح المايكروفون (' + (err.name === 'NotAllowedError' ? 'اسمح بصلاحية المايك من إعدادات Safari' : err.message) + '). يمكنك استخدام زر المايك في كيبورد الآيفون.';
-      renderReview(acc, cats);
-      return;
-    }
-  }
-
-  // Mode B: Browser live Arabic speech recognition when Gemini key is not yet configured
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SR) {
-    try {
-      const sr = new SR();
-      sr.lang = 'ar-EG'; sr.interimResults = true; sr.continuous = false;
-      App.speechObj = sr;
-      let latest = '';
-      sr.onresult = ev => {
-        latest = Array.from(ev.results).map(r => r[0].transcript).join(' ').trim();
-        const ta = $('#aiText'); if (ta) ta.value = latest;
-      };
-      sr.onerror = ev => {
-        stopRecording(true);
-        if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
-          App.warn = 'استخدم زر المايك في كيبورد الآيفون للإملاء، أو أضف GEMINI_API_KEY في Apps Script لتسجيل صوت مباشر بدقة عالية.';
-          renderReview(acc, cats);
-        }
-      };
-      sr.onend = () => {
-        const was = App.recording;
-        stopRecording(true);
-        if (was && latest) runParse(acc, cats, { text: latest });
-      };
-      sr.start();
-      setRecUi('أستمع إليك...');
-      return;
-    } catch (e) { stopRecording(true); }
-  }
-
-  // Mode C: Keyboard dictation hint
-  App.warn = 'اضغط على خانة الكتابة واستخدم زر المايك في كيبورد الآيفون للإملاء، أو أضف GEMINI_API_KEY في خصائص Apps Script لتفعيل التسجيل الصوتي المباشر.';
-  renderReview(acc, cats);
-  const ta = $('#aiText'); if (ta) ta.focus();
-}
 
 function renderApp() {
   const acc = homeAcc();
@@ -936,7 +579,6 @@ function renderApp() {
   const hasGrp = !!(acc.group || acc.groupId);
   const waOn = LS.get('homeNotify', true);
   const apiOn = canUseWaApi(acc);
-  const prevAiText = ($('#aiText') && $('#aiText').value) || '';
 
   const recent = App.S.entries
     .filter(e => e.acc === acc.id && !e.del)
@@ -951,31 +593,7 @@ function renderApp() {
       '<div class="kcell"><span>' + esc(lbl.me || 'مشتريات') + ' الشهر</span><b>' + num(st.bought) + ' ج</b></div>' +
     '</section>' +
 
-    /* 2) AI Voice & Smart Text Card */
-    '<section class="card ai-card">' +
-      '<div class="ai-head">' +
-        '<div class="ai-title"><span>🎙️</span><span>سجّل بالصوت أو الكتابة</span></div>' +
-        '<button type="button" class="mode-tag' + (App.aiEnabled ? ' ai' : '') + '" id="modeBtn">' + (App.aiEnabled ? '✦ Gemini AI' : '⚡ تحليل محلي') + '</button>' +
-      '</div>' +
-      '<div class="ai-bar">' +
-        '<button type="button" class="mic-btn" id="micBtn" aria-label="تسجيل صوتي" title="تسجيل صوتي">' +
-          '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/><path d="M8 22h8"/></svg>' +
-        '</button>' +
-        '<div class="ai-in-wrap"><textarea class="ai-in" id="aiText" rows="1" placeholder="فراخ ب 350 وأمازون مكرونات 608...">' + esc(prevAiText) + '</textarea></div>' +
-        '<button type="button" class="go-btn" id="goBtn">تحليل</button>' +
-      '</div>' +
-      '<div class="rec-stat" id="recStat"><span id="recTime">جارٍ التسجيل... 0:00</span><div style="display:flex;gap:6px"><button type="button" class="btn xs" id="recStop" style="background:var(--bad);color:#fff;border:0">إرسال</button><button type="button" class="btn xs" id="recCancel">إلغاء</button></div></div>' +
-      '<div class="tr-box" id="trBox"></div>' +
-      '<div class="hint-box" id="hintBox"></div>' +
-      '<div class="ex-chips">' +
-        '<button type="button" class="ex-chip" data-ex="فراخ ب 350 ولبن وجبنة 180">فراخ ب 350 ولبن وجبنة 180</button>' +
-        '<button type="button" class="ex-chip" data-ex="أمازون مكرونات وزيت 608">أمازون مكرونات وزيت 608</button>' +
-        '<button type="button" class="ex-chip" data-ex="سداد 2000">سداد 2000</button>' +
-      '</div>' +
-      '<div class="rev-box" id="revBox"></div>' +
-    '</section>' +
-
-    /* 3) WhatsApp Auto-Notify Strip (applies to both AI & Manual) */
+    /* 2) WhatsApp Auto-Notify Strip */
     (isAdm && hasGrp
       ? '<div class="wa-row"><label><input type="checkbox" id="waChk"' + (waOn ? ' checked' : '') + '><span>إشعار جروب واتساب تلقائياً</span></label><span class="wa-tag">' + (apiOn ? 'API مباشر' : 'واتساب عادي') + '</span></div>'
       : '') +
@@ -1027,23 +645,6 @@ function renderApp() {
     '<footer class="foot">' +
       (isAdm ? '<a href="./index.html">فتح ميزان الكامل</a><button type="button" id="copyIconBtn">نسخ رابط الأيقونة (بدون باسورد)</button><button type="button" id="logoutBtn">تسجيل خروج</button>' : '<span>مسجل عبر رابط مشارك · ' + esc((App.rec && App.rec.name) || '') + '</span>') +
     '</footer>';
-
-  // Bind AI controls
-  const ta = $('#aiText');
-  const autoH = () => { ta.style.height = '52px'; ta.style.height = Math.min(130, ta.scrollHeight) + 'px'; };
-  ta.oninput = autoH; autoH();
-  ta.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); runParse(acc, cats, { text: ta.value }); } };
-  $('#goBtn').onclick = () => runParse(acc, cats, { text: ta.value });
-  $('#micBtn').onclick = () => toggleMic(acc, cats);
-  $('#recStop').onclick = () => stopRecording(false);
-  $('#recCancel').onclick = () => stopRecording(true);
-  $('#modeBtn').onclick = () => {
-    toast(App.aiEnabled
-      ? 'مرتبط بـ Gemini AI لتحليل الصوت واللهجة المصرية تلقائياً'
-      : 'يعمل بالتحليل المحلي الفوري. أضف GEMINI_API_KEY في Apps Script لتفعيل Gemini الصوتي.');
-  };
-  $$('[data-ex]').forEach(b => b.onclick = () => { ta.value = b.dataset.ex; autoH(); runParse(acc, cats, { text: b.dataset.ex }); });
-  renderReview(acc, cats);
 
   // Bind WhatsApp toggle
   if ($('#waChk')) $('#waChk').onchange = e => LS.set('homeNotify', e.target.checked);
