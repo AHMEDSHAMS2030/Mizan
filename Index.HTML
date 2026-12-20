@@ -393,7 +393,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
-const APP_VER = 'v6.1';
+const APP_VER = 'v6.2';
 const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzg-Ca7PLBmw05wnOL6Dw2bfucWCRgLmcIIGz8dIl-lYF_TdR8LyCn0DUW3BLBZHoxk/exec';
 const PUBLIC_APP_URL = 'https://ahmedshams2030.github.io/mizan/';
 function gasDepId(u) { const m = /\/macros\/s\/([A-Za-z0-9_-]+)\/exec/i.exec(String(u || '')); return m ? m[1] : ''; }
@@ -1940,12 +1940,21 @@ V.settings = main => {
     contacts().map(c => '<button type="button" class="pill ' + (c.useApi ? 'on' : '') + '" data-tapi-c="' + c.id + '">' + esc(c.name) + '</button>').join('') +
     '</div></div>' : '') +
     '<div id="wam" class="sub" style="margin-top:8px"></div></div>' +
-    '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">التذكيرات التلقائية الشهرية ⏰</h2><p class="sub">فكّر نفسك تلقائياً بمواعيد سداد الكريدت كارد، القروض، 7-Eleven، أو أي التزام شهري عبر الإيميل أو واتساب.</p>' +
+    '<div class="card" style="margin-top:12px"><h2 style="margin-top:0">التذكيرات التلقائية (شهرية وسنوية) ⏰</h2><p class="sub">فكّر نفسك تلقائياً بمواعيد الكريدت كارد، القروض، الاشتراكات، أو الالتزامات السنوية — وبضغطة واحدة أوقف التنبيه لباقي الشهر أو السنة عند السداد.</p>' +
     (() => {
       const rems = (S.settings && S.settings.reminders) || [];
       const rc = (S.settings && S.settings.remCfg) || { useEmail: true, useWa: false, waTo: '', email: '', hour: 9, incPlans: false, enabled: false };
-      return (rems.length ? '<div class="list">' + rems.map((rm, idx) => '<div class="item" tabindex="0" role="button" data-rem="' + idx + '"><div class="mid"><div class="t">' + esc(rm.name) + (rm.amount ? ' · <b>' + esc(fmt(rm.amount)) + ' ج</b>' : '') + '</div><div class="sub">يوم ' + rm.day + ' من كل شهر · ' + (!rm.before ? 'في نفس اليوم فقط' : +rm.before === 1 ? 'تنبيه قبله بيوم + نفس اليوم' : +rm.before === 2 ? 'تنبيه قبله بيومين + نفس اليوم' : 'تنبيه قبله بـ ' + rm.before + ' أيام + نفس اليوم') + '</div></div><span class="badge">' + (rm.off ? 'متوقف' : 'مفعّل') + '</span></div>').join('') + '</div>' : '<div class="sub" style="margin-bottom:8px">لا توجد تذكيرات مضافة بعد.</div>') +
-        '<div class="btns" style="margin:10px 0 12px"><button class="btn sm pri" id="addrem" type="button">+ إضافة تذكير شهري</button></div>' +
+      const nowR = new Date();
+      return (rems.length ? '<div class="list">' + rems.map((rm, idx) => {
+        const info = dashRemInfo(rm, nowR);
+        const freqTxt = info.yearly ? ('سنوي · ' + info.displayDay + ' ' + AR_MONTHS[info.dueMonth]) : ('شهري · يوم ' + rm.day);
+        const befTxt = !rm.before ? 'نفس اليوم' : +rm.before === 1 ? 'قبلها بيوم' : +rm.before === 2 ? 'قبلها بيومين' : ('قبلها بـ ' + rm.before + (+rm.before <= 10 ? ' أيام' : ' يوماً'));
+        const doneBtn = info.isDone
+          ? '<button class="btn xs ghost" type="button" data-rem-undo="' + idx + '" title="إعادة تفعيل التنبيه لهذه الدورة">✓ تم · تراجع</button>'
+          : '<button class="btn xs ok" type="button" data-rem-done="' + idx + '">' + (info.yearly ? '✓ تم للسنة' : '✓ تم للشهر') + '</button>';
+        return '<div class="item" tabindex="0" role="button" data-rem="' + idx + '" style="flex-wrap:wrap;gap:6px"><div class="mid"><div class="t">' + esc(rm.name) + (rm.amount ? ' · <b>' + esc(fmt(rm.amount)) + ' ج</b>' : '') + '</div><div class="sub">' + freqTxt + ' · ' + befTxt + (info.isDone ? ' · <b style="color:var(--ok,#15803d)">تم السداد لهذه الدورة</b>' : ' · ' + esc(info.label)) + '</div></div><div class="btns" style="gap:6px;flex-shrink:0">' + doneBtn + '</div></div>';
+      }).join('') + '</div>' : '<div class="sub" style="margin-bottom:8px">لا توجد تذكيرات مضافة بعد.</div>') +
+        '<div class="btns" style="margin:10px 0 12px"><button class="btn sm pri" id="addrem" type="button">+ إضافة تذكير شهري / سنوي</button></div>' +
         '<div style="padding-top:10px;border-top:1px solid var(--line)">' +
         '<label class="chk"><input type="checkbox" id="rcem"' + (rc.useEmail !== false ? ' checked' : '') + '> <span>إرسال على Gmail (مجاني 100%)</span></label>' +
         '<input class="in" id="rcemv" dir="ltr" placeholder="إيميلك (اتركه فارغاً لإيميل حساب جوجل)" value="' + esc(rc.email || '') + '" style="margin-bottom:8px">' +
@@ -2031,16 +2040,22 @@ V.settings = main => {
 
   const remSheet = idx => {
     const rems = clone((Store.S.settings && Store.S.settings.reminders) || []);
-    const it = idx >= 0 ? rems[idx] : { id: 'rm' + uid().slice(-6), name: '', day: 1, amount: '', before: 1, off: false };
-    sheet(idx >= 0 ? 'تعديل تذكير' : 'تذكير شهري جديد',
-      '<label class="f"><span>الاسم (مثال: كريدت كارد، قرض، 7-Eleven)</span><input class="in" id="rmn" value="' + esc(it.name) + '" maxlength="60"></label>' +
-      '<div class="grid g2"><label class="f"><span>يوم الاستحقاق من كل شهر (1–31)</span><input class="in num" id="rmd" inputmode="numeric" value="' + (it.day || 1) + '"></label><label class="f"><span>المبلغ التقريبي (اختياري)</span><input class="in num" id="rma" inputmode="decimal" value="' + (it.amount || '') + '"></label></div>' +
-      '<label class="f"><span>تذكير قبل الموعد بـ</span><select class="in" id="rmb"><option value="0"' + (+it.before === 0 ? ' selected' : '') + '>في نفس اليوم فقط</option><option value="1"' + (+it.before === 1 ? ' selected' : '') + '>قبلها بيوم + نفس اليوم</option><option value="2"' + (+it.before === 2 ? ' selected' : '') + '>قبلها بيومين + نفس اليوم</option><option value="3"' + (+it.before === 3 ? ' selected' : '') + '>قبلها بـ 3 أيام + نفس اليوم</option></select></label>' +
+    const it = idx >= 0 ? rems[idx] : { id: 'rm' + uid().slice(-6), name: '', freq: 'monthly', month: (new Date().getMonth() + 1), day: 1, amount: '', before: 3, off: false };
+    const isY = it.freq === 'yearly';
+    sheet(idx >= 0 ? 'تعديل تذكير' : 'تذكير جديد (شهري أو سنوي)',
+      '<label class="f"><span>الاسم (مثال: كريدت كارد، تجديد رخصة، اشتراك سنوي)</span><input class="in" id="rmn" value="' + esc(it.name) + '" maxlength="60"></label>' +
+      '<div class="grid g2"><label class="f"><span>التكرار</span><select class="in" id="rmf"><option value="monthly"' + (!isY ? ' selected' : '') + '>شهري</option><option value="yearly"' + (isY ? ' selected' : '') + '>سنوي</option></select></label>' +
+      '<label class="f" id="rmmw" style="display:' + (isY ? 'block' : 'none') + '"><span>شهر الاستحقاق</span><select class="in" id="rmm">' + AR_MONTHS.slice(1).map((mn, i) => '<option value="' + (i + 1) + '"' + ((+it.month || 1) === (i + 1) ? ' selected' : '') + '>' + (i + 1) + ' — ' + mn + '</option>').join('') + '</select></label></div>' +
+      '<div class="grid g2"><label class="f"><span>يوم الاستحقاق (1–31)</span><input class="in num" id="rmd" inputmode="numeric" value="' + (it.day || 1) + '"></label><label class="f"><span>المبلغ التقريبي (اختياري)</span><input class="in num" id="rma" inputmode="decimal" value="' + (it.amount || '') + '"></label></div>' +
+      '<label class="f"><span>تذكير قبل الموعد بـ</span><select class="in" id="rmb">' + [[0,'في نفس اليوم فقط'],[1,'قبلها بيوم'],[2,'قبلها بيومين'],[3,'قبلها بـ 3 أيام'],[5,'قبلها بـ 5 أيام'],[7,'قبلها بأسبوع (7 أيام)'],[15,'قبلها بـ 15 يوماً'],[30,'قبلها بشهر (30 يوماً)']].map(x => '<option value="' + x[0] + '"' + (+it.before === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label>' +
       '<div class="btns"><button class="btn pri" id="rmok" type="button" style="flex:1">حفظ</button>' + (idx >= 0 ? '<button class="btn danger" id="rmdl" type="button">حذف</button>' : '') + '</div>', (b, close) => {
+      $('#rmf', b).onchange = () => { $('#rmmw', b).style.display = $('#rmf', b).value === 'yearly' ? 'block' : 'none'; };
       $('#rmok', b).onclick = () => {
-        const name = $('#rmn', b).value.trim(), day = parseInt($('#rmd', b).value, 10), amt = parseAmt($('#rma', b).value), before = parseInt($('#rmb', b).value, 10) || 0;
+        const name = $('#rmn', b).value.trim(), freq = $('#rmf', b).value === 'yearly' ? 'yearly' : 'monthly', month = parseInt($('#rmm', b).value, 10) || 1, day = parseInt($('#rmd', b).value, 10), amt = parseAmt($('#rma', b).value), before = parseInt($('#rmb', b).value, 10) || 0;
         if (!name || !(day >= 1 && day <= 31)) { toast('أدخل الاسم ويوم صحيح بين 1 و31', 'bad'); return; }
-        const obj = { id: it.id, name, day, amount: (isFinite(amt) && amt > 0) ? r2(amt) : 0, before, off: false };
+        const obj = { id: it.id, name, freq, day, amount: (isFinite(amt) && amt > 0) ? r2(amt) : 0, before, off: false };
+        if (freq === 'yearly') obj.month = month;
+        if (it.doneCycle && (it.freq || 'monthly') === freq) obj.doneCycle = it.doneCycle;
         if (idx >= 0) rems[idx] = obj; else rems.push(obj);
         Store.dispatch('settings.set', { patch: { reminders: rems } });
         close(); toast('تم حفظ التذكير'); UI.render();
@@ -2049,7 +2064,9 @@ V.settings = main => {
     });
   };
   if ($('#addrem', main)) $('#addrem', main).onclick = () => remSheet(-1);
-  $$('[data-rem]', main).forEach(el => el.onclick = () => remSheet(+el.dataset.rem));
+  $$('[data-rem]', main).forEach(el => el.onclick = e => { if (e.target.closest('button')) return; remSheet(+el.dataset.rem); });
+  $$('[data-rem-done]', main).forEach(btn => btn.onclick = e => { e.stopPropagation(); toggleRemDone(+btn.dataset.remDone, true); });
+  $$('[data-rem-undo]', main).forEach(btn => btn.onclick = e => { e.stopPropagation(); toggleRemDone(+btn.dataset.remUndo, false); });
   if ($('#rcsv', main)) $('#rcsv', main).onclick = async () => {
     const rc = { useEmail: $('#rcem', main).checked, email: $('#rcemv', main).value.trim(), useWa: $('#rcwa', main).checked, waTo: $('#rcwav', main).value.trim(), incPlans: $('#rcpl', main).checked, hour: +$('#rchr', main).value || 9, enabled: true };
     Store.dispatch('settings.set', { patch: { remCfg: rc } });
@@ -2205,21 +2222,57 @@ const entList = (es, limit, showAcc) => '<div class="card list">' + (es.length ?
 const accEntries = id => Store.S.entries.filter(e => e.acc === id && !e.del).sort((x, y) => cmpEntries(y, x));
 
 /* ---------- home: v6.0 clean admin dashboard ---------- */
-function dashRemInfo(rawDay, now) {
+const AR_MONTHS = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+function dashRemInfo(remOrDay, now) {
+  const r = (remOrDay && typeof remOrDay === 'object') ? remOrDay : { day: remOrDay, freq: 'monthly' };
   const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
-  const lastCur = new Date(y, m, 0).getDate();
-  const rd = Math.max(1, Math.min(31, Number(rawDay) || 1));
-  const curDay = Math.min(rd, lastCur);
-  let diff = curDay - d, displayDay = curDay;
-  if (diff < 0) {
-    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
-    const lastNext = new Date(ny, nm, 0).getDate();
-    displayDay = Math.min(rd, lastNext);
-    diff = (lastCur - d) + displayDay;
+  const rd = Math.max(1, Math.min(31, Number(r.day) || 1));
+  let diff, displayDay, dueYear = y, dueMonth = m, cycleKey, yearly = r.freq === 'yearly';
+  if (yearly) {
+    const rm = Math.max(1, Math.min(12, Number(r.month) || 1));
+    const t0 = Date.UTC(y, m - 1, d);
+    let yDay = Math.min(rd, new Date(y, rm, 0).getDate());
+    diff = Math.round((Date.UTC(y, rm - 1, yDay) - t0) / 86400000);
+    dueYear = y; dueMonth = rm; displayDay = yDay;
+    if (diff < 0) {
+      dueYear = y + 1;
+      displayDay = Math.min(rd, new Date(dueYear, rm, 0).getDate());
+      diff = Math.round((Date.UTC(dueYear, rm - 1, displayDay) - t0) / 86400000);
+    }
+    cycleKey = String(dueYear);
+  } else {
+    const lastCur = new Date(y, m, 0).getDate();
+    const curDay = Math.min(rd, lastCur);
+    diff = curDay - d; displayDay = curDay;
+    if (diff < 0) {
+      dueYear = m === 12 ? y + 1 : y; dueMonth = m === 12 ? 1 : m + 1;
+      const lastNext = new Date(dueYear, dueMonth, 0).getDate();
+      displayDay = Math.min(rd, lastNext);
+      diff = (lastCur - d) + displayDay;
+    }
+    cycleKey = dueYear + '-' + String(dueMonth).padStart(2, '0');
   }
-  const label = diff === 0 ? 'اليوم' : diff === 1 ? 'غداً' : diff === 2 ? 'بعد يومين' : diff <= 10 ? ('بعد ' + diff + ' أيام') : ('بعد ' + diff + ' يوماً');
-  const cls = diff === 0 ? 'now' : diff <= 3 ? 'soon' : '';
-  return { diff, displayDay, label, cls };
+  const isDone = !!(r.doneCycle && String(r.doneCycle) === cycleKey);
+  const label = isDone ? (yearly ? 'تم للسنة' : 'تم للشهر') : (diff === 0 ? 'اليوم' : diff === 1 ? 'غداً' : diff === 2 ? 'بعد يومين' : diff <= 10 ? ('بعد ' + diff + ' أيام') : ('بعد ' + diff + ' يوماً'));
+  const cls = isDone ? '' : (diff === 0 ? 'now' : diff <= 3 ? 'soon' : '');
+  return { diff, displayDay, dueYear, dueMonth, cycleKey, yearly, isDone, label, cls };
+}
+
+function toggleRemDone(idxOrId, markDone) {
+  const rems = clone((Store.S.settings && Store.S.settings.reminders) || []);
+  const idx = typeof idxOrId === 'number' ? idxOrId : rems.findIndex(x => x && x.id === idxOrId);
+  if (idx < 0 || !rems[idx]) return;
+  const info = dashRemInfo(rems[idx], new Date());
+  if (markDone) {
+    rems[idx].doneCycle = info.cycleKey;
+    toast('✓ تم إيقاف تنبيه «' + rems[idx].name + '» ' + (info.yearly ? 'لهذه السنة (سيتفعل السنة القادمة)' : 'لهذا الشهر (سيتفعل الشهر القادم)'));
+  } else {
+    delete rems[idx].doneCycle;
+    toast('تم إعادة تفعيل تنبيه «' + rems[idx].name + '»');
+  }
+  Store.dispatch('settings.set', { patch: { reminders: rems } });
+  UI.render();
 }
 
 function homeStandaloneHref() {
@@ -2301,22 +2354,25 @@ V.home = main => {
     h += '<div class="dash-grid' + (kpiCards.length === 1 ? ' one' : '') + '">' + kpiCards.join('') + '</div>';
   }
 
-  /* 3) Upcoming Monthly Obligations / Reminders (top 3 nearest due) */
+  /* 3) Upcoming Monthly & Yearly Obligations / Reminders (top 4 active + 1-tap done) */
   const rawRems = ((S.settings && S.settings.reminders) || []).filter(r => r && !r.off);
   if (rawRems.length) {
-    const sortedRems = rawRems.map(r => ({ r, info: dashRemInfo(r.day, now) })).sort((a, b) => a.info.diff - b.info.diff);
-    const remSum = r2(rawRems.reduce((s, r) => s + (Number(r.amount) || 0), 0));
-    const top3 = sortedRems.slice(0, 3);
+    const allRems = rawRems.map(r => ({ r, info: dashRemInfo(r, now) }));
+    const activeRems = allRems.filter(x => !x.info.isDone).sort((a, b) => a.info.diff - b.info.diff);
+    const doneCnt = allRems.length - activeRems.length;
+    const remSum = r2(activeRems.reduce((s, x) => s + (Number(x.r.amount) || 0), 0));
+    const topRems = activeRems.slice(0, 4);
     h += '<div class="card dash-card">' +
-      '<div class="dash-hd"><b>🔔 الالتزامات القادمة</b><div class="dash-hd-r"><span class="badge">' + rawRems.length + (remSum > 0 ? ' · ' + esc(fmt(remSum)) + ' ج' : '') + '</span><a class="dash-link" href="#/settings">إدارة ←</a></div></div>' +
-      '<div>' + top3.map(({ r, info }) =>
+      '<div class="dash-hd"><b>🔔 الالتزامات القادمة</b><div class="dash-hd-r"><span class="badge">' + activeRems.length + (remSum > 0 ? ' · ' + esc(fmt(remSum)) + ' ج' : '') + (doneCnt ? ' · ✓ ' + doneCnt : '') + '</span><a class="dash-link" href="#/settings">إدارة ←</a></div></div>' +
+      (topRems.length ? '<div>' + topRems.map(({ r, info }) =>
         '<div class="rem-row">' +
-          '<div class="rem-info"><div class="rem-name">' + esc(r.name || 'تذكير') + '</div><div class="rem-day">استحقاق يوم ' + info.displayDay + '</div></div>' +
+          '<div class="rem-info"><div class="rem-name">' + esc(r.name || 'تذكير') + '</div><div class="rem-day">' + (info.yearly ? ('سنوي · ' + info.displayDay + ' ' + AR_MONTHS[info.dueMonth]) : ('استحقاق يوم ' + info.displayDay)) + '</div></div>' +
           (Number(r.amount) > 0 ? '<div class="rem-amt">' + num(r.amount) + ' ج</div>' : '') +
           '<span class="rem-due ' + info.cls + '">' + esc(info.label) + '</span>' +
+          '<button class="btn xs ok" type="button" data-hrem-done="' + esc(r.id) + '" style="margin-inline-start:6px;padding:4px 8px">✓ تم</button>' +
         '</div>'
-      ).join('') + '</div>' +
-      (sortedRems.length > 3 ? '<div class="dash-more">و' + (sortedRems.length - 3) + ' التزامات أخرى في الإعدادات</div>' : '') +
+      ).join('') + '</div>' : '<div class="sub" style="padding:6px 2px">✓ تم سداد جميع الالتزامات الحالية.</div>') +
+      (activeRems.length > 4 ? '<div class="dash-more">و' + (activeRems.length - 4) + ' التزامات أخرى في الإعدادات</div>' : '') +
     '</div>';
   }
 
@@ -2396,6 +2452,7 @@ V.home = main => {
   const db = $('#dueBox', main); if (db) db.ontoggle = () => LS.set('dueOpen', db.open);
   const jd = $('#jumpDue', main); if (jd && db) jd.onclick = () => { db.open = true; db.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $$('[data-go-href]', main).forEach(el => el.onclick = () => { location.hash = el.dataset.goHref; });
+  $$('[data-hrem-done]', main).forEach(btn => btn.onclick = () => toggleRemDone(btn.dataset.hremDone, true));
 };
 
 /* ---------- accounts: upgraded dashboard view ---------- */
