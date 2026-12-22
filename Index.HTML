@@ -393,7 +393,7 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
 /* ===== domain: single source of truth for every number ===== */
-const APP_VER = 'v6.2';
+const APP_VER = 'v6.3';
 const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzg-Ca7PLBmw05wnOL6Dw2bfucWCRgLmcIIGz8dIl-lYF_TdR8LyCn0DUW3BLBZHoxk/exec';
 const PUBLIC_APP_URL = 'https://ahmedshams2030.github.io/mizan/';
 function gasDepId(u) { const m = /\/macros\/s\/([A-Za-z0-9_-]+)\/exec/i.exec(String(u || '')); return m ? m[1] : ''; }
@@ -416,7 +416,32 @@ const BOOT = (window.__BOOT && typeof window.__BOOT === 'object') ? window.__BOO
 const emptyState = () => ({ v: 1, accounts: [], entries: [], plans: [], wealth: { assets: [], liabilities: [], crypto: [], funds: [], rates: { snap: {}, live: null, at: null }, side: [] }, settings: { owner: '' } });
 
 /* dollar entries (usd) are always worth qty x current USD rate, like every other foreign-currency item */
-function repriceUsd(S) { const r = S.wealth && rateOf(S.wealth, 'USD'); if (!r) return; for (const e of S.entries) if (e.usd) e.amount = r2(e.usd * r); }
+function cryUnitPrice(W, sym, fallback) {
+  const s = String(sym || '').trim().toUpperCase();
+  if (s === 'USDT' || s === 'USDC' || s === 'DAI' || s === 'FDUSD') return 1;
+  const hit = ((W && W.crypto) || []).find(c => String(c.sym || '').trim().toUpperCase() === s);
+  if (hit) { const p = hit.live != null ? Number(hit.live) : Number(hit.price); if (isFinite(p) && p > 0) return p; }
+  return Number(fallback) || 0;
+}
+function fmtCryTag(e) {
+  if (e.cry && e.cry.sym) {
+    const q = Number(e.cry.qty) || 0;
+    const qs = String(Math.round(q * 1e8) / 1e8);
+    const s = String(e.cry.sym).toUpperCase();
+    return qs + ' ' + s + (e.usd && s !== 'USDT' && s !== 'USDC' ? ' ($' + fmt(e.usd) + ')' : '');
+  }
+  return e.usd ? '$' + fmt(e.usd) : '';
+}
+function repriceUsd(S) {
+  const r = S.wealth && rateOf(S.wealth, 'USD'); if (!r) return;
+  for (const e of S.entries) {
+    if (e.cry && e.cry.sym && Number(e.cry.qty) > 0) {
+      const up = cryUnitPrice(S.wealth, e.cry.sym, e.cry.price);
+      if (up > 0) { e.usd = r2(Number(e.cry.qty) * up); e.amount = r2(e.usd * r); continue; }
+    }
+    if (e.usd) e.amount = r2(e.usd * r);
+  }
+}
 function applyOp(S, op) { applyOp0(S, op); repriceUsd(S); }
 function applyOp0(S, op) {
   const d = op.d || {};
@@ -969,7 +994,7 @@ const Links = { recs: null, base: '', busy: false,
 function notifyText(a, e) {
   Links.warm();
   const S = Store.S, owner = S.settings && S.settings.owner, k = kindOf(a);
-  const L = ['🧾 *إشعار' + (owner ? ' من ' + owner : '') + '*', '━━━━━━━━━━', '📂 *الحساب:* ' + a.name, ...(e.cat ? ['🏷️ *الفئة:* ' + e.cat] : []), (e.side === 'me' ? '🔴 ' : '🟢 ') + '*' + entLabel(e) + ':* ' + fmt(e.amount) + ' ج' + (e.usd ? ' (' + fmt(e.usd) + ' دولار)' : ''), ...(e.note ? ['📝 ' + e.note] : []), '📅 ' + fmtDT(e.date || todayStr(), e.time, e.ts)];
+  const L = ['🧾 *إشعار' + (owner ? ' من ' + owner : '') + '*', '━━━━━━━━━━', '📂 *الحساب:* ' + a.name, ...(e.cat ? ['🏷️ *الفئة:* ' + e.cat] : []), (e.side === 'me' ? '🔴 ' : '🟢 ') + '*' + entLabel(e) + ':* ' + fmt(e.amount) + ' ج' + (e.cry && e.cry.sym ? ' (' + fmtCryTag(e) + ')' : (e.usd ? ' (' + fmt(e.usd) + ' دولار)' : '')), ...(e.note ? ['📝 ' + e.note] : []), '📅 ' + fmtDT(e.date || todayStr(), e.time, e.ts)];
   if (k === 'debts' && e.person) { const p = peopleOf(S, a.id).find(x => x.name === e.person), net = p ? p.net : 0; L.push('━━━━━━━━━━', net > 0 ? '🟠 *المتبقي عليك لي:* ' + fmt(net) + ' ج' : net < 0 ? '🟠 *المتبقي لك عندي:* ' + fmt(-net) + ' ج' : '✅ الرصيد بيننا متساوٍ'); }
   else if (k === 'current') { const sm = summary(S, a, true); L.push('━━━━━━━━━━', '🟠 *' + sm.word + ':* ' + fmt(sm.big) + ' ج'); }
   else if (k === 'home') {
@@ -1196,8 +1221,19 @@ function addSheet(pre = {}) {
       if (k === 'home') f += '<div class="chips" style="flex-wrap:wrap;margin-top:8px" role="group" aria-label="الفئة">' + catsOf(a.id).map(c => '<button type="button" class="pill ' + (st.cat === c ? 'on' : '') + '" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div><label class="f"><span>فئة أخرى (اختياري)</span><input class="in" id="fc" maxlength="40" value="' + (catsOf(a.id).includes(st.cat) ? '' : esc(st.cat)) + '"></label>';
       else if (k === 'fund') { const ps = personsOf(a.id).slice(0, 12); f += '<label class="f"><span>' + (st.side === 'me' ? 'المستفيد (اختياري)' : 'من (اختياري)') + '</span><input class="in" id="fp" list="dp" autocomplete="off" maxlength="60" value="' + esc(st.person) + '"><datalist id="dp">' + ps.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist></label>'; }
     }
-    if (k === 'debts') f += '<div class="chips" role="group" aria-label="العملة" style="margin-bottom:6px"><button type="button" class="pill ' + (st.cur === 'USD' ? '' : 'on') + '" data-cu="EGP">جنيه</button><button type="button" class="pill ' + (st.cur === 'USD' ? 'on' : '') + '" data-cu="USD">دولار</button></div>';
-    f += '<label class="f"><span>المبلغ' + (k === 'debts' && st.cur === 'USD' ? ' بالدولار' : '') + (rec && rec.max ? ' (الحد الأقصى ' + fmt(rec.max) + ')' : '') + '</span><input class="in num" id="fa" inputmode="decimal" autocomplete="off" placeholder="0" style="font-size:1.4rem;font-weight:700">' + (k === 'home' ? '<div class="amt-chips">' + [50, 100, 200, 500, 1000].map(v => '<button type="button" class="amt-chip" data-qa="' + v + '">+' + v + '</button>').join('') + '</div>' : '') + '<div class="sub" id="eup"></div><div class="errm" id="ea"></div></label>' +
+    if (k === 'debts') {
+      f += '<div class="chips" role="group" aria-label="العملة" style="margin-bottom:6px"><button type="button" class="pill ' + (!st.cur || st.cur === 'EGP' ? 'on' : '') + '" data-cu="EGP">جنيه</button><button type="button" class="pill ' + (st.cur === 'USD' ? 'on' : '') + '" data-cu="USD">دولار</button><button type="button" class="pill ' + (st.cur === 'CRYPTO' ? 'on' : '') + '" data-cu="CRYPTO">عملة رقمية</button></div>';
+      if (st.cur === 'CRYPTO') {
+        const wSyms = ((Store.S.wealth && Store.S.wealth.crypto) || []).map(c => String(c.sym || '').toUpperCase()).filter(Boolean);
+        const coinChips = [...new Set(['USDT', 'BTC', 'ETH', 'SOL', 'BNB', 'TON', ...wSyms])].slice(0, 10);
+        const curSym = st.crySym || 'USDT';
+        const defP = st.cryPrice != null ? st.cryPrice : (cryUnitPrice(Store.S.wealth, curSym, 0) || '');
+        f += '<div class="chips" style="margin-bottom:6px">' + coinChips.map(cs => '<button type="button" class="pill ' + (curSym === cs ? 'on' : '') + '" data-cs="' + esc(cs) + '">' + esc(cs) + '</button>').join('') + '</div>' +
+          '<div class="grid g2"><label class="f"><span>رمز العملة</span><input class="in" id="fcs" dir="ltr" maxlength="12" value="' + esc(curSym) + '" placeholder="USDT / BTC"></label>' +
+          '<label class="f"><span>سعر الوحدة ($)</span><div style="display:flex;gap:6px"><input class="in num" id="fcp" inputmode="decimal" value="' + esc(String(defP)) + '" placeholder="1" style="flex:1"><button type="button" class="btn xs" id="fcpf" style="white-space:nowrap">سعر حي</button></div></label></div>';
+      }
+    }
+    f += '<label class="f"><span>' + (k === 'debts' && st.cur === 'CRYPTO' ? ('الكمية (' + esc(st.crySym || 'USDT') + ')') : ('المبلغ' + (k === 'debts' && st.cur === 'USD' ? ' بالدولار' : ''))) + (rec && rec.max ? ' (الحد الأقصى ' + fmt(rec.max) + ')' : '') + '</span><input class="in num" id="fa" inputmode="decimal" autocomplete="off" placeholder="0" style="font-size:1.4rem;font-weight:700">' + (k === 'home' ? '<div class="amt-chips">' + [50, 100, 200, 500, 1000].map(v => '<button type="button" class="amt-chip" data-qa="' + v + '">+' + v + '</button>').join('') + '</div>' : '') + '<div class="sub" id="eup"></div><div class="errm" id="ea"></div></label>' +
       '<label class="f"><span>ملاحظة (اختياري)</span><input class="in" id="fn" autocomplete="off" maxlength="120"></label>' +
       '<div class="grid g2"><label class="f"><span>التاريخ</span><input class="in" type="date" id="fd" value="' + todayStr() + '"></label><label class="f"><span>الوقت</span><input class="in" type="time" id="ftm" value="' + nowTimeStr() + '"></label></div><div class="errm" id="ed"></div>' +
       (rec ? '' : '<label class="f"><span>إرفاق صورة فاتورة / إيصال (اختياري)</span><input class="in" type="file" id="fimg" accept="image/*"><div id="fimgp"></div></label><div class="nbox"><label class="chk" style="margin:0"><input type="checkbox" id="fnt"' + (st.notify == null ? ((a.notify || a.group || a.groupId) ? ' checked' : '') : (st.notify ? ' checked' : '')) + '> <span>' + ((a.group || a.groupId) ? 'إبلاغ الجروب عبر واتساب بعد الحفظ' : 'إبلاغ عبر واتساب بعد الحفظ') + (waApiCfg() ? ' (إرسال مباشر)' : '') + '</span></label>' + ((a.group || a.groupId) ? '' : '<input class="in" id="fph" inputmode="tel" dir="ltr" placeholder="رقم الواتساب (يُحفظ تلقائياً، اتركه فارغاً إن كان محفوظاً)" style="margin-top:8px">') + '<div class="errm" id="epn"></div></div>') +
@@ -1215,9 +1251,42 @@ function addSheet(pre = {}) {
       $$('[data-o]', b).forEach(x => x.onclick = () => re(() => { st.op = x.dataset.o; st.side = OPS[st.op][1]; }));
       $$('[data-c]', b).forEach(x => x.onclick = () => re(() => { st.cat = x.dataset.c; LS.set('lastHomeCat', st.cat); const fc = $('#fc', b); if (fc) fc.value = ''; }));
       $$('[data-p]', b).forEach(x => x.onclick = () => { $('#fp', b).value = x.dataset.p; $('#fa', b).focus(); });
-      $$('[data-cu]', b).forEach(x => x.onclick = () => re(() => { st.cur = x.dataset.cu; }));
+      $$('[data-cu]', b).forEach(x => x.onclick = () => re(() => { st.cur = x.dataset.cu; if (st.cur === 'CRYPTO' && !st.crySym) { st.crySym = 'USDT'; st.cryPrice = 1; } }));
+      $$('[data-cs]', b).forEach(x => x.onclick = () => re(() => { st.crySym = x.dataset.cs; const p = cryUnitPrice(Store.S.wealth, st.crySym, 0); st.cryPrice = p > 0 ? p : ''; }));
       $$('[data-qa]', b).forEach(x => x.onclick = () => { const cur = parseAmt($('#fa', b).value); $('#fa', b).value = (isFinite(cur) ? cur : 0) + Number(x.dataset.qa); $('#fa', b).focus(); });
-      const upv = () => { const el = $('#eup', b); if (!el) return; if (st.cur !== 'USD') { el.textContent = ''; return; } const r = rateOf(Store.S.wealth, 'USD'), v = parseAmt($('#fa', b).value); el.textContent = !r ? 'سعر الدولار غير متاح، حدّثه من شاشة الثروة' : isFinite(v) && v > 0 ? '≈ ' + fmt(r2(v * r)) + ' جنيه (سعر الدولار ' + fmt(r) + ')، تتغير القيمة مع السعر' : 'سعر الدولار ' + fmt(r); };
+      const upv = () => {
+        const el = $('#eup', b); if (!el) return;
+        const r = rateOf(Store.S.wealth, 'USD'), v = parseAmt($('#fa', b).value);
+        if (st.cur === 'CRYPTO') {
+          const sym = (($('#fcs', b) && $('#fcs', b).value.trim()) || st.crySym || 'USDT').toUpperCase();
+          const cp = parseAmt($('#fcp', b) ? $('#fcp', b).value : '');
+          if (!r) { el.textContent = 'سعر الدولار غير متاح، حدّثه من شاشة الثروة'; return; }
+          if (isFinite(v) && v > 0 && isFinite(cp) && cp > 0) {
+            const usdV = r2(v * cp);
+            el.textContent = v + ' ' + sym + ' = $' + fmt(usdV) + ' ≈ ' + fmt(r2(usdV * r)) + ' جنيه (سعر الدولار ' + fmt(r) + ')';
+          } else { el.textContent = 'أدخل الكمية وسعر الوحدة بالدولار (سعر الدولار ' + fmt(r) + ')'; }
+          return;
+        }
+        if (st.cur !== 'USD') { el.textContent = ''; return; }
+        el.textContent = !r ? 'سعر الدولار غير متاح، حدّثه من شاشة الثروة' : isFinite(v) && v > 0 ? '≈ ' + fmt(r2(v * r)) + ' جنيه (سعر الدولار ' + fmt(r) + ')، تتغير القيمة مع السعر' : 'سعر الدولار ' + fmt(r);
+      };
+      if ($('#fcs', b)) $('#fcs', b).addEventListener('input', () => { st.crySym = $('#fcs', b).value.trim().toUpperCase(); upv(); });
+      if ($('#fcp', b)) $('#fcp', b).addEventListener('input', () => { st.cryPrice = $('#fcp', b).value.trim(); upv(); });
+      if ($('#fcpf', b)) $('#fcpf', b).onclick = async () => {
+        const btn = $('#fcpf', b), sym = ($('#fcs', b).value.trim() || 'USDT').toUpperCase();
+        if (sym === 'USDT' || sym === 'USDC' || sym === 'DAI') { $('#fcp', b).value = '1'; st.cryPrice = 1; upv(); return; }
+        btn.disabled = true; btn.textContent = '...';
+        try {
+          const cg = await Wealth.resolveCg(sym);
+          if (cg) {
+            const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=' + encodeURIComponent(cg) + '&vs_currencies=usd');
+            const j = await res.json();
+            if (j && j[cg] && j[cg].usd != null) { $('#fcp', b).value = String(j[cg].usd); st.cryPrice = j[cg].usd; upv(); toast('سعر ' + sym + ': $' + j[cg].usd); }
+            else toast('تعذر جلب سعر ' + sym, 'bad');
+          } else toast('لم يُعثر على العملة ' + sym, 'bad');
+        } catch (e) { toast('تعذر الاتصال بـ CoinGecko', 'bad'); }
+        btn.disabled = false; btn.textContent = 'سعر حي';
+      };
       if ($('#fa', b)) { $('#fa', b).addEventListener('input', upv); upv(); }
       let pendingImgFile = null;
       if ($('#fimg', b)) $('#fimg', b).onchange = e => {
@@ -1238,7 +1307,20 @@ function addSheet(pre = {}) {
         if (bad) return;
         const cat = k === 'home' ? ((($('#fc', b) && $('#fc', b).value.trim()) || st.cat) || '') : '';
         if (k === 'home' && cat) LS.set('lastHomeCat', cat);
-        const usdR = k === 'debts' && st.cur === 'USD' ? rateOf(Store.S.wealth, 'USD') : null; if (k === 'debts' && st.cur === 'USD' && !usdR) { $('#ea', b).textContent = 'سعر الدولار غير متاح، حدّثه من شاشة الثروة أولاً'; return; }
+        const isUsd = k === 'debts' && st.cur === 'USD';
+        const isCry = k === 'debts' && st.cur === 'CRYPTO';
+        const usdR = (isUsd || isCry) ? rateOf(Store.S.wealth, 'USD') : null;
+        if ((isUsd || isCry) && !usdR) { $('#ea', b).textContent = 'سعر الدولار غير متاح، حدّثه من شاشة الثروة أولاً'; return; }
+        let cryObj = null, usdAmt = null;
+        if (isCry) {
+          const cSym = ($('#fcs', b) ? $('#fcs', b).value.trim() : (st.crySym || 'USDT')).toUpperCase().replace(/[^A-Z0-9.-]/g, '').slice(0, 12);
+          const cPrice = parseAmt($('#fcp', b) ? $('#fcp', b).value : '');
+          if (!cSym) { $('#ea', b).textContent = 'أدخل رمز العملة الرقمية (مثل USDT أو BTC)'; return; }
+          if (!isFinite(cPrice) || cPrice <= 0) { $('#ea', b).textContent = 'أدخل سعر الوحدة بالدولار أو اضغط «سعر حي»'; return; }
+          const qty = Math.round(amt * 1e8) / 1e8;
+          usdAmt = r2(qty * cPrice);
+          cryObj = { sym: cSym, qty, price: cPrice };
+        } else if (isUsd) { usdAmt = r2(amt); }
         let imgRef = '';
         if (pendingImgFile) {
           const svb = $('#sv', b); if (svb) { svb.disabled = true; svb.textContent = 'جارٍ رفع الصورة...'; }
@@ -1246,7 +1328,7 @@ function addSheet(pre = {}) {
           catch (err) { toast(err.message || 'تعذر رفع الصورة', 'bad'); if (svb) { svb.disabled = false; svb.textContent = 'حفظ'; } return; }
           if (svb) { svb.disabled = false; svb.textContent = 'حفظ'; }
         }
-        const entry = { id: st.id, acc: st.acc, side: st.side, ...(imgRef ? { img: imgRef } : {}), amount: usdR ? r2(amt * usdR) : r2(amt), ...(usdR ? { usd: r2(amt) } : {}), note: $('#fn', b).value.trim(), ...(pn ? { person: pn } : {}), ...(cat ? { cat } : {}), ...(k === 'debts' ? { op: st.op } : {}), date: dt, time: ($('#ftm', b) && $('#ftm', b).value) || nowTimeStr(), seq: nextSeq(st.acc, st.side), by: rec ? rec.name : 'admin', ts: Date.now() };
+        const entry = { id: st.id, acc: st.acc, side: st.side, ...(imgRef ? { img: imgRef } : {}), amount: usdAmt != null ? r2(usdAmt * usdR) : r2(amt), ...(usdAmt != null ? { usd: usdAmt } : {}), ...(cryObj ? { cry: cryObj } : {}), note: $('#fn', b).value.trim(), ...(pn ? { person: pn } : {}), ...(cat ? { cat } : {}), ...(k === 'debts' ? { op: st.op } : {}), date: dt, time: ($('#ftm', b) && $('#ftm', b).value) || nowTimeStr(), seq: nextSeq(st.acc, st.side), by: rec ? rec.name : 'admin', ts: Date.now() };
         if (!Store.S.entries.some(e => e.id === st.id)) Store.dispatch('entry.add', { entry }, { id: 'op-' + st.id });
         if (wa && wa.typed) saveContact(pn || a.name, wa.typed);
         const id = st.id; st.id = uid();
@@ -1274,7 +1356,9 @@ function editSheet(id) {
       ? '<div class="ops">' + Object.keys(OPS).map(o => '<button type="button" class="op ' + OPS[o][1] + ' ' + (curOp === o ? 'on' : '') + '" data-eo="' + o + '">' + OPS[o][0] + '</button>').join('') + '</div>'
       : '<div class="seg"><button type="button" class="me ' + (e.side === 'me' ? 'on' : '') + '" data-s="me">' + esc(a.labels.me) + '</button><button type="button" class="them ' + (e.side === 'them' ? 'on' : '') + '" data-s="them">' + esc(a.labels.them) + '</button></div>') +
     (k === 'home' ? '<label class="f"><span>الفئة</span><input class="in" id="ea6" list="dc" value="' + esc(e.cat || '') + '" maxlength="40"><datalist id="dc">' + catsOf(e.acc).map(n => '<option value="' + esc(n) + '">').join('') + '</datalist></label>' : (k === 'current' ? '' : '<label class="f"><span>' + (k === 'debts' ? 'اسم الشخص' : 'المستفيد / المصدر') + '</span><input class="in" id="ea5" list="dp2" value="' + esc(e.person || '') + '" maxlength="60"><datalist id="dp2">' + ps.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist></label>')) +
-    '<label class="f"><span>المبلغ' + (e.usd ? ' بالدولار' : '') + '</span><input class="in num" id="ea2" inputmode="decimal" value="' + (e.usd || e.amount) + '"><div class="errm" id="eerr"></div></label>' +
+    (e.cry && e.cry.sym
+      ? '<div class="grid g2"><label class="f"><span>الكمية (' + esc(e.cry.sym) + ')</span><input class="in num" id="ea2" inputmode="decimal" value="' + e.cry.qty + '"></label><label class="f"><span>سعر الوحدة ($)</span><input class="in num" id="ea2p" inputmode="decimal" value="' + (e.cry.price || 1) + '"></label></div><div class="errm" id="eerr"></div>'
+      : '<label class="f"><span>المبلغ' + (e.usd ? ' بالدولار' : '') + '</span><input class="in num" id="ea2" inputmode="decimal" value="' + (e.usd || e.amount) + '"><div class="errm" id="eerr"></div></label>') +
     '<label class="f"><span>ملاحظة</span><input class="in" id="ea3" value="' + esc(e.note || '') + '" maxlength="120"></label>' +
     '<div class="grid g2"><label class="f"><span>التاريخ</span><input class="in" type="date" id="ea4" value="' + esc(e.date || '') + '"></label><label class="f"><span>الوقت</span><input class="in" type="time" id="ea7" value="' + esc(e.time || (e.ts ? (d => String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))(new Date(e.ts)) : '')) + '"></label></div>' +
     '<label class="f"><span>صورة الفاتورة / الإيصال (اختياري)</span><input class="in" type="file" id="eimg" accept="image/*"><div id="eimgp">' + (e.img ? '<img class="att-prev" data-imgref="' + esc(e.img) + '" data-act="viewimg" data-ref="' + esc(e.img) + '" style="cursor:pointer" alt="مرفق"><button type="button" class="btn xs danger" id="ermimg" style="margin-top:6px">حذف الصورة</button>' : '') + '</div></label><div class="btns"><button class="btn pri" id="ok" type="button" style="flex:1">حفظ التعديل</button><button class="btn" id="ntf" type="button">' + (waApiCfg() ? 'إرسال واتساب' : 'إشعار واتساب') + '</button><button class="btn danger" id="del" type="button">حذف</button></div>', (b, close) => {
@@ -1290,7 +1374,16 @@ function editSheet(id) {
       };
       $('#ok', b).onclick = async () => {
         const amt = parseAmt($('#ea2', b).value); if (!isFinite(amt) || amt <= 0) { $('#eerr', b).textContent = 'أدخل مبلغاً صحيحاً'; return; }
-        const patch = { side, ...(e.usd ? { usd: r2(amt), amount: r2(amt * (rateOf(Store.S.wealth, 'USD') || 1)) } : { amount: r2(amt) }), note: $('#ea3', b).value.trim(), date: $('#ea4', b).value || null, time: ($('#ea7', b) && $('#ea7', b).value) || e.time || '' };
+        let amtPatch;
+        if (e.cry && e.cry.sym) {
+          const cp = parseAmt($('#ea2p', b) ? $('#ea2p', b).value : '') || Number(e.cry.price) || 1;
+          const qty = Math.round(amt * 1e8) / 1e8;
+          const u = r2(qty * cp);
+          amtPatch = { cry: { sym: e.cry.sym, qty, price: cp }, usd: u, amount: r2(u * (rateOf(Store.S.wealth, 'USD') || 1)) };
+        } else if (e.usd) {
+          amtPatch = { usd: r2(amt), amount: r2(amt * (rateOf(Store.S.wealth, 'USD') || 1)) };
+        } else { amtPatch = { amount: r2(amt) }; }
+        const patch = { side, ...amtPatch, note: $('#ea3', b).value.trim(), date: $('#ea4', b).value || null, time: ($('#ea7', b) && $('#ea7', b).value) || e.time || '' };
         if ($('#ea5', b)) patch.person = $('#ea5', b).value.trim(); if ($('#ea6', b)) patch.cat = $('#ea6', b).value.trim();
         if (k === 'debts') patch.op = curOp;
         if (newImgFile) {
@@ -1315,7 +1408,7 @@ function editSheet(id) {
 /* ===== views ===== */
 const V = {};
 const entryRow = (e, showAcc = true) => {
-  const t = e.person || e.cat || e.note || 'بدون بيان', sub = [(e.person || e.cat) ? e.note : '', e.usd ? '$' + fmt(e.usd) : '', showAcc ? accName(e.acc) : '', e.date ? fmtDT(e.date, e.time, e.ts) : 'قيد سابق'].filter(Boolean).join(' · ');
+  const t = e.person || e.cat || e.note || 'بدون بيان', sub = [(e.person || e.cat) ? e.note : '', fmtCryTag(e), showAcc ? accName(e.acc) : '', e.date ? fmtDT(e.date, e.time, e.ts) : 'قيد سابق'].filter(Boolean).join(' · ');
   return '<div class="item" tabindex="0" data-act="edit" data-id="' + e.id + '" role="button"><span class="chip ' + e.side + '">' + esc(entLabel(e)) + '</span><div class="mid"><div class="t">' + esc(t) + (e.img ? '<button type="button" class="att-btn" data-act="viewimg" data-ref="' + esc(e.img) + '" data-t="' + esc(t) + '">📷 صورة</button>' : '') + '</div><div class="sub">' + esc(sub) + '</div></div><div class="amt ' + e.side + '">' + num(e.amount) + '</div></div>';
 };
 
@@ -2519,7 +2612,7 @@ V.acc = main => {
     vh += '<h2>' + es3mLbl + '</h2><div class="card list">' + cfCur +
       (es3m.length ? es3m.map(e => {
         const t = e.person || e.cat || e.note || 'بدون بيان';
-        const sub = [(e.person || e.cat) ? e.note : '', e.usd ? '$' + fmt(e.usd) : '', fmtDT(e.date, e.time, e.ts), 'الرصيد ' + fmt(rb[e.id])].filter(Boolean).join(' · ');
+        const sub = [(e.person || e.cat) ? e.note : '', fmtCryTag(e), fmtDT(e.date, e.time, e.ts), 'الرصيد ' + fmt(rb[e.id])].filter(Boolean).join(' · ');
         return '<div class="item" tabindex="0" data-act="edit" data-id="' + e.id + '" role="button"><span class="chip ' + e.side + '">' + esc(entLabel(e)) + '</span><div class="mid"><div class="t">' + esc(t) + (e.img ? '<button type="button" class="att-btn" data-act="viewimg" data-ref="' + esc(e.img) + '" data-t="' + esc(t) + '">📷 صورة</button>' : '') + '</div><div class="sub">' + esc(sub) + '</div></div><div class="amt ' + e.side + '">' + num(e.amount) + '</div></div>';
       }).join('') : emptyBox('لا توجد قيود خلال آخر 3 أشهر')) + '</div>';
     main.innerHTML = vh;

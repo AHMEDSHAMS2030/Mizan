@@ -1,8 +1,8 @@
-# Mizan (v6.2)
+# Mizan (v6.3)
 
 **Mizan** is a zero-cost, self-hosted RTL Arabic personal finance, shared expenses, and installments web application built with vanilla HTML/CSS/JavaScript and backed by **Google Apps Script** + **Google Drive**.
 
-## Release Contents (`mizan-v6.2`)
+## Release Contents (`mizan-v6.3`)
 
 | File | Where to Deploy | Purpose |
 | :--- | :--- | :--- |
@@ -14,7 +14,7 @@
 
 > **Security:** Never upload `code.gs` to a public GitHub repository. Keep it strictly inside Google Apps Script.
 
-## Key Features in v6.2
+## Key Features in v6.3
 
 - **Clean Admin Dashboard (`index.html`):** Compact greeting card linking directly to `home.html` (Net Worth stays inside the Wealth tab), 2-column Home & Installments KPI cards, top-3 upcoming monthly reminders with month-end rollover, monthly Home category breakdown chart, collapsible monthly dues, quick-register pills, funds, people, and recent entries.
 - **Standalone Home Shortcut (`home.html`):** Dedicated mobile page with embedded `180x180` PNG `apple-touch-icon`, instant KPIs (Net Balance, Today, Monthly Purchases), fast manual entry with `+20/+50/+100/+200/+500` chips, category grid, optional date/time picker, compressed JPEG receipt uploads, automatic WhatsApp group notifications, last 5 entries with undo/delete, and a one-tap **Copy Icon Link** button for passwordless iPhone Home Screen launch via `#k=` URL fragment (never stored in public code).
